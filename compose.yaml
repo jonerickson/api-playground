@@ -1,0 +1,88 @@
+# Every API gets the same settings and the same share of the machine, so the benchmarks compare like with like.
+x-api: &api
+  environment: &env
+    JWT_SECRET: ${JWT_SECRET:-playground-secret-change-me-please}
+    RATE_LIMIT: ${RATE_LIMIT:-100}
+    ACCESS_LOG: ${ACCESS_LOG:-on}
+  # The benchmark lifts the limit and gives each API a core of its own instead, as the limit pauses busy ones.
+  cpus: ${API_CPUS:-1}
+  cpuset: ${API_CPUSET:-}
+  mem_limit: 512m
+
+services:
+  go-gin:
+    <<: *api
+    build: ./go/gin
+    environment:
+      <<: *env
+      GIN_MODE: release
+    ports: ["127.0.0.1:${GO_GIN_PORT:-3001}:3000"]
+    healthcheck: &health
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/"]
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
+
+  javascript-express:
+    <<: *api
+    build: ./javascript/express
+    environment:
+      <<: *env
+      DATABASE_URL: file:/usr/src/app/database.sqlite?connection_limit=1
+    ports: ["127.0.0.1:${JAVASCRIPT_EXPRESS_PORT:-3002}:3000"]
+    healthcheck: *health
+
+  python-flask:
+    <<: *api
+    build: ./python/flask
+    ports: ["127.0.0.1:${PYTHON_FLASK_PORT:-3003}:3000"]
+    healthcheck: *health
+
+  php-laravel:
+    <<: *api
+    build: ./php/laravel
+    environment:
+      <<: *env
+      NGINX_ACCESS_LOG: ${NGINX_ACCESS_LOG:-/dev/stdout}
+    ports: ["127.0.0.1:${PHP_LARAVEL_PORT:-3004}:8080"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fso", "/dev/null", "http://127.0.0.1:8080/"]
+
+  go-laravel:
+    <<: *api
+    build: ./go/laravel
+    ports: ["127.0.0.1:${GO_LARAVEL_PORT:-3005}:3000"]
+    healthcheck: *health
+
+  rust-laravel:
+    <<: *api
+    build: ./rust/laravel
+    ports: ["127.0.0.1:${RUST_LARAVEL_PORT:-3006}:3000"]
+    healthcheck: *health
+
+  java-spring:
+    <<: *api
+    build: ./java/spring
+    ports: ["127.0.0.1:${JAVA_SPRING_PORT:-3007}:3000"]
+    healthcheck: *health
+
+  csharp-aspnet:
+    <<: *api
+    build: ./csharp/aspnet
+    ports: ["127.0.0.1:${CSHARP_ASPNET_PORT:-3008}:3000"]
+    healthcheck: *health
+
+  web:
+    build: ./web
+    environment:
+      API_GO_GIN_URL: http://go-gin:3000
+      API_GO_LARAVEL_URL: http://go-laravel:3000
+      API_JAVASCRIPT_EXPRESS_URL: http://javascript-express:3000
+      API_PYTHON_FLASK_URL: http://python-flask:3000
+      API_PHP_LARAVEL_URL: http://php-laravel:8080
+      API_RUST_LARAVEL_URL: http://rust-laravel:3000
+      API_JAVA_SPRING_URL: http://java-spring:3000
+      API_CSHARP_ASPNET_URL: http://csharp-aspnet:3000
+    ports: ["127.0.0.1:${WEB_PORT:-3000}:3000"]
+    healthcheck: *health

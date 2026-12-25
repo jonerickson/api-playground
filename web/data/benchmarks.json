@@ -1,0 +1,240 @@
+{
+  "measuredAt": "2026-12-25T19:32:08.188Z",
+  "machine": {
+    "cpu": "Apple M4 Pro",
+    "docker": "29.10.2"
+  },
+  "settings": {
+    "connections": 32,
+    "seconds": 2,
+    "runs": 1,
+    "books": 100,
+    "cpus": 1,
+    "memoryMb": 512
+  },
+  "scenarios": [
+    {
+      "id": "hello",
+      "name": "Hello",
+      "description": "GET / returns a fixed answer: the framework alone, with no database or token."
+    },
+    {
+      "id": "read",
+      "name": "Read one",
+      "description": "GET /books/{id} checks the token and finds one book."
+    },
+    {
+      "id": "list",
+      "name": "List",
+      "description": "GET /books checks the token and returns all 100 books."
+    },
+    {
+      "id": "mixed",
+      "name": "Mixed",
+      "description": "80% reading one book, 10% listing them all and 10% changing one."
+    },
+    {
+      "id": "create",
+      "name": "Create",
+      "description": "POST /books checks the token, validates a book and saves it."
+    }
+  ],
+  "versions": {
+    "go": "1.25.14",
+    "javascript": "24.24.0",
+    "python": "3.13.18",
+    "php": "8.5.14"
+  },
+  "results": {
+    "hello": {
+      "go": {
+        "rps": 67035.16,
+        "p50": 0.17,
+        "p95": 0.75,
+        "p99": 1.5,
+        "errorRate": 0,
+        "cpuPercent": 61.03,
+        "memoryMb": 13.68
+      },
+      "javascript": {
+        "rps": 29136.29,
+        "p50": 0.91,
+        "p95": 1.9,
+        "p99": 4.1,
+        "errorRate": 0,
+        "cpuPercent": 61.49,
+        "memoryMb": 44.05
+      },
+      "python": {
+        "rps": 2512.08,
+        "p50": 10.8,
+        "p95": 26.67,
+        "p99": 30.62,
+        "errorRate": 0,
+        "cpuPercent": 60.2,
+        "memoryMb": 60.25
+      },
+      "php": {
+        "rps": 372.48,
+        "p50": 97.77,
+        "p95": 196.49,
+        "p99": 207.71,
+        "errorRate": 0,
+        "cpuPercent": 68.62,
+        "memoryMb": 82.5
+      }
+    },
+    "read": {
+      "go": {
+        "rps": 19809.33,
+        "p50": 0.56,
+        "p95": 2.94,
+        "p99": 48.14,
+        "errorRate": 0,
+        "cpuPercent": 65.73,
+        "memoryMb": 25.51
+      },
+      "javascript": {
+        "rps": 4517.73,
+        "p50": 4.24,
+        "p95": 38.87,
+        "p99": 46.2,
+        "errorRate": 0,
+        "cpuPercent": 57.82,
+        "memoryMb": 42.43
+      },
+      "python": {
+        "rps": 1060.3,
+        "p50": 24.87,
+        "p95": 48.06,
+        "p99": 57.71,
+        "errorRate": 0,
+        "cpuPercent": 62.98,
+        "memoryMb": 62.22
+      },
+      "php": {
+        "rps": 262.47,
+        "p50": 101.94,
+        "p95": 205.5,
+        "p99": 293.77,
+        "errorRate": 0,
+        "cpuPercent": 83.43,
+        "memoryMb": 90.8
+      }
+    },
+    "list": {
+      "go": {
+        "rps": 3278.82,
+        "p50": 4.62,
+        "p95": 56.61,
+        "p99": 64.15,
+        "errorRate": 0,
+        "cpuPercent": 59.74,
+        "memoryMb": 27.41
+      },
+      "javascript": {
+        "rps": 1843.17,
+        "p50": 9.61,
+        "p95": 64.06,
+        "p99": 69.55,
+        "errorRate": 0,
+        "cpuPercent": 61.08,
+        "memoryMb": 42.34
+      },
+      "python": {
+        "rps": 96.5,
+        "p50": 343.58,
+        "p95": 390.94,
+        "p99": 394.8,
+        "errorRate": 0,
+        "cpuPercent": 90.66,
+        "memoryMb": 62.53
+      },
+      "php": {
+        "rps": 237.76,
+        "p50": 105.41,
+        "p95": 207.33,
+        "p99": 301.05,
+        "errorRate": 0,
+        "cpuPercent": 72.33,
+        "memoryMb": 93.69
+      }
+    },
+    "mixed": {
+      "go": {
+        "rps": 13336.54,
+        "p50": 0.87,
+        "p95": 4.21,
+        "p99": 51.8,
+        "errorRate": 0,
+        "cpuPercent": 59.78,
+        "memoryMb": 26.68
+      },
+      "javascript": {
+        "rps": 3842.26,
+        "p50": 4.64,
+        "p95": 43.21,
+        "p99": 50.62,
+        "errorRate": 0,
+        "cpuPercent": 65.64,
+        "memoryMb": 44.37
+      },
+      "python": {
+        "rps": 466.84,
+        "p50": 61.64,
+        "p95": 180.47,
+        "p99": 206.53,
+        "errorRate": 0,
+        "cpuPercent": 69.23,
+        "memoryMb": 62.68
+      },
+      "php": {
+        "rps": 301.6,
+        "p50": 100.06,
+        "p95": 200.94,
+        "p99": 208.12,
+        "errorRate": 0,
+        "cpuPercent": 75,
+        "memoryMb": 94.79
+      }
+    },
+    "create": {
+      "go": {
+        "rps": 6965.6,
+        "p50": 0.26,
+        "p95": 16.57,
+        "p99": 83.3,
+        "errorRate": 0,
+        "cpuPercent": 64.93,
+        "memoryMb": 29.02
+      },
+      "javascript": {
+        "rps": 4059.67,
+        "p50": 4.95,
+        "p95": 38.43,
+        "p99": 43.28,
+        "errorRate": 0,
+        "cpuPercent": 60.28,
+        "memoryMb": 44.81
+      },
+      "python": {
+        "rps": 922.81,
+        "p50": 28.06,
+        "p95": 59.12,
+        "p99": 106.27,
+        "errorRate": 0,
+        "cpuPercent": 62.42,
+        "memoryMb": 62.86
+      },
+      "php": {
+        "rps": 262.74,
+        "p50": 101.57,
+        "p95": 290.4,
+        "p99": 301.57,
+        "errorRate": 0,
+        "cpuPercent": 66.67,
+        "memoryMb": 95.34
+      }
+    }
+  }
+}

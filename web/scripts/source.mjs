@@ -1,0 +1,186 @@
+// Copies the code behind each request out of every API and into data/source.json, for the Source tab.
+// The web app's image is built from web/ alone, so it cannot read the APIs' folders itself.
+//
+//   node scripts/source.mjs          writes the file
+//   node scripts/source.mjs --check  fails if the file is out of date
+import { readFileSync, writeFileSync } from "node:fs";
+import { endpoints } from "../lib/endpoints.ts";
+import { languages } from "../lib/languages.ts";
+
+const root = new URL("../../", import.meta.url);
+const output = new URL("../data/source.json", import.meta.url);
+
+/**
+ * For each API and request: the file, then text from the first line of each piece of code to show,
+ * with the handler first and then what it relies on. The text must be on one line only.
+ */
+const pieces = {
+  "go-gin": {
+    "List books": [["books.go", "bookHandler) index("]],
+    "Read a book": [["books.go", "bookHandler) show(", "bookHandler) find("]],
+    "Add a book": [["books.go", "bookHandler) store(", "func fill("]],
+    "Change a book": [["books.go", "bookHandler) update(", "bookHandler) find(", "func fill("]],
+    "Delete a book": [["books.go", "bookHandler) destroy(", "bookHandler) find("]],
+    "Who is signed in": [["auth.go", "func me("]],
+    "About this API": [["router.go", 'router.Match(read, "/"']],
+  },
+  "go-laravel": {
+    "List books": [["handlers/books/books.go", "func Index("]],
+    "Read a book": [["handlers/books/books.go", "func Show(", "func found(", "func (Find) Handle("]],
+    "Add a book": [
+      ["handlers/books/books.go", "func Store(", "type StoreBook", "func (f *StoreBook) Rules(", "func validate["],
+    ],
+    "Change a book": [
+      [
+        "handlers/books/books.go",
+        "func Update(",
+        "type UpdateBook",
+        "func (f *UpdateBook) Rules(",
+        "func validate[",
+        "func found(",
+        "func (Find) Handle(",
+      ],
+    ],
+    "Delete a book": [["handlers/books/books.go", "func Destroy(", "func found(", "func (Find) Handle("]],
+    "Who is signed in": [["handlers/sessions/sessions.go", "func Show("]],
+    "About this API": [["routes/api.go", "func about("]],
+  },
+  "javascript-express": {
+    "List books": [["routes/books.js", ".get(async"]],
+    "Read a book": [["routes/books.js", ".get(findBook", "function findBook("]],
+    "Add a book": [["routes/books.js", ".post(readJson", "const text =", "const Book =", "function validate("]],
+    "Change a book": [
+      ["routes/books.js", ".put(findBook", "const text =", "const Book =", "function validate(", "function findBook("],
+    ],
+    "Delete a book": [["routes/books.js", ".delete(findBook", "function findBook("]],
+    "Who is signed in": [["app.js", "app.route('/me')"]],
+    "About this API": [["app.js", "app.route('/')"]],
+  },
+  "python-flask": {
+    "List books": [["app.py", "def get_books("]],
+    "Read a book": [["app.py", "def get_book_by_id(", "def find_book("]],
+    "Add a book": [["app.py", "def create_book(", "class BookSchema(", "def validated(", "def read_json("]],
+    "Change a book": [
+      ["app.py", "def update_book(", "class BookSchema(", "def validated(", "def read_json(", "def find_book("],
+    ],
+    "Delete a book": [["app.py", "def delete_book(", "def find_book("]],
+    "Who is signed in": [["app.py", "def me("]],
+    "About this API": [["app.py", "def index("]],
+  },
+  "php-laravel": {
+    "List books": [["app/Http/Controllers/BookController.php", "function index("]],
+    "Read a book": [["app/Http/Controllers/BookController.php", "function show("]],
+    "Add a book": [
+      ["app/Http/Controllers/BookController.php", "function store("],
+      ["app/Http/Requests/BookRequest.php", "class BookRequest"],
+    ],
+    "Change a book": [
+      ["app/Http/Controllers/BookController.php", "function update("],
+      ["app/Http/Requests/BookRequest.php", "class BookRequest"],
+    ],
+    "Delete a book": [["app/Http/Controllers/BookController.php", "function destroy("]],
+    "Who is signed in": [["app/Http/Controllers/AuthController.php", "function show("]],
+    "About this API": [["routes/api.php", "Route::get('/',"]],
+  },
+  "rust-laravel": {
+    "List books": [["src/http/handlers/books.rs", "fn index("]],
+    "Read a book": [["src/http/handlers/books.rs", "fn show("]],
+    "Add a book": [["src/http/handlers/books.rs", "fn store(", "struct StoreBook"]],
+    "Change a book": [["src/http/handlers/books.rs", "fn update(", "struct UpdateBook"]],
+    "Delete a book": [["src/http/handlers/books.rs", "fn destroy("]],
+    "Who is signed in": [["src/http/handlers/sessions.rs", "fn show("]],
+    "About this API": [["src/routes/api.rs", "fn about("]],
+  },
+  "java-spring": {
+    "List books": [["src/main/java/playground/BookController.java", "Envelope index("]],
+    "Read a book": [["src/main/java/playground/BookController.java", "Envelope show(", "Book find("]],
+    "Add a book": [
+      [
+        "src/main/java/playground/BookController.java",
+        "Envelope store(",
+        "JsonNode read(",
+        "void fill(Book",
+        "String name, Consumer<String> set",
+      ],
+    ],
+    "Change a book": [
+      [
+        "src/main/java/playground/BookController.java",
+        "Envelope update(",
+        "Book find(",
+        "JsonNode read(",
+        "void fill(Book",
+        "String name, Consumer<String> set",
+      ],
+    ],
+    "Delete a book": [["src/main/java/playground/BookController.java", "void destroy(", "Book find("]],
+    "Who is signed in": [["src/main/java/playground/SessionController.java", "Envelope me("]],
+    "About this API": [["src/main/java/playground/SessionController.java", "Envelope about("]],
+  },
+  "csharp-aspnet": {
+    "List books": [["Books.cs", "Task<IResult> Index("]],
+    "Read a book": [["Books.cs", "Task<IResult> Show(", "Task<Book?> Find("]],
+    "Add a book": [["Books.cs", "Task<IResult> Store(", "Task<IResult?> Fill("]],
+    "Change a book": [["Books.cs", "Task<IResult> Update(", "Task<Book?> Find(", "Task<IResult?> Fill("]],
+    "Delete a book": [["Books.cs", "Task<IResult> Destroy(", "Task<Book?> Find("]],
+    "Who is signed in": [["Sessions.cs", 'app.MapRead("/me"']],
+    "About this API": [["Program.cs", 'app.MapRead("/",']],
+  },
+};
+
+const indentOf = (line) => line.match(/^\s*/)[0].length;
+const isNote = (line) => /^\s*(@|#|\/\/|\/\*|\*)/.test(line);
+
+/** Finds a piece of code by its first line. Indentation says where it ends, in every language here. */
+function cut(file, text) {
+  const lines = readFileSync(new URL(file, root), "utf8").split("\n");
+  const matches = lines.flatMap((line, index) => (line.includes(text) ? [index] : []));
+  if (matches.length !== 1) throw new Error(`${file} has ${matches.length} lines with "${text}", and it needs one`);
+
+  let start = matches[0];
+  // The text can be on the second line of a long signature.
+  while (/\($/.test(lines[start - 1] ?? "") && indentOf(lines[start - 1]) < indentOf(lines[start])) start--;
+  const indent = indentOf(lines[start]);
+
+  let end = start + 1;
+  while (end < lines.length) {
+    const line = lines[end];
+    if (line.trim() !== "" && indentOf(line) <= indent && !(indentOf(line) === indent && /^\s*\{/.test(line))) {
+      if (indentOf(line) === indent && /^\s*[})\]]/.test(line)) end++;
+      break;
+    }
+    end++;
+  }
+  while (lines[end - 1].trim() === "") end--;
+  while (start > 0 && isNote(lines[start - 1]) && indentOf(lines[start - 1]) >= indent) start--;
+
+  const code = lines.slice(start, end).map((line) => line.slice(Math.min(indent, indentOf(line))).replaceAll("\t", "    "));
+  return { file, line: start + 1, code: code.join("\n") };
+}
+
+const source = {};
+for (const { id } of languages) {
+  if (!pieces[id]) throw new Error(`Say which code to show for ${id} in web/scripts/source.mjs`);
+  const folder = id.replace("-", "/");
+  source[id] = {};
+  for (const { label } of endpoints) {
+    if (!pieces[id][label]) throw new Error(`Say which code to show for ${id}, "${label}", in web/scripts/source.mjs`);
+    source[id][label] = pieces[id][label].flatMap(([file, ...texts]) => texts.map((text) => cut(`${folder}/${file}`, text)));
+  }
+}
+
+const json = `${JSON.stringify(source, null, 2)}\n`;
+if (process.argv.includes("--check")) {
+  let current = "";
+  try {
+    current = readFileSync(output, "utf8");
+  } catch {
+    // A missing file is out of date too.
+  }
+  if (current !== json) {
+    console.error("The Source tab is out of date. Run: npm run source");
+    process.exit(1);
+  }
+} else {
+  writeFileSync(output, json);
+}

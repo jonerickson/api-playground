@@ -1,0 +1,33 @@
+server:
+  port: ${PORT:3000}
+  tomcat:
+    accesslog:
+      enabled: ${ACCESS_LOG:on}
+      # Tomcat only logs to files, so this spells out /dev/stdout.
+      directory: /dev
+      prefix: stdout
+      suffix: ""
+      file-date-format: ""
+      buffered: false
+
+spring:
+  datasource:
+    url: jdbc:sqlite:${DATABASE_PATH:database.sqlite}?journal_mode=WAL&synchronous=NORMAL&busy_timeout=5000
+    hikari:
+      # Hibernate reads before it writes in one transaction. SQLite refuses that when another connection wrote in between.
+      maximum-pool-size: 1
+  jpa:
+    database-platform: org.hibernate.community.dialect.SQLiteDialect
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+  sql:
+    init:
+      mode: always
+  web:
+    resources:
+      add-mappings: false
+
+playground:
+  jwt-secret: ${JWT_SECRET}
+  rate-limit: ${RATE_LIMIT:100}
