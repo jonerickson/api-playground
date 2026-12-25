@@ -1,0 +1,675 @@
+{
+  "go-gin": {
+    "List books": [
+      {
+        "file": "go/gin/books.go",
+        "line": 26,
+        "code": "func (h bookHandler) index(c *gin.Context) {\n    books := []Book{}\n    must(h.db.Order(\"id\").Find(&books).Error)\n    okay(c, http.StatusOK, books)\n}"
+      }
+    ],
+    "Read a book": [
+      {
+        "file": "go/gin/books.go",
+        "line": 32,
+        "code": "func (h bookHandler) show(c *gin.Context) {\n    if book, found := h.find(c); found {\n        okay(c, http.StatusOK, book)\n    }\n}"
+      },
+      {
+        "file": "go/gin/books.go",
+        "line": 61,
+        "code": "func (h bookHandler) find(c *gin.Context) (book Book, found bool) {\n    id, err := strconv.ParseInt(c.Param(\"id\"), 10, 64)\n    if err == nil {\n        err = h.db.First(&book, \"id = ?\", id).Error\n        if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {\n            panic(err)\n        }\n    }\n    if err != nil {\n        fail(c, http.StatusNotFound, \"The book could not be found.\")\n        return book, false\n    }\n    return book, true\n}"
+      }
+    ],
+    "Add a book": [
+      {
+        "file": "go/gin/books.go",
+        "line": 38,
+        "code": "func (h bookHandler) store(c *gin.Context) {\n    var book Book\n    if fill(c, &book, true) {\n        must(h.db.Create(&book).Error)\n        okay(c, http.StatusCreated, book)\n    }\n}"
+      },
+      {
+        "file": "go/gin/books.go",
+        "line": 76,
+        "code": "// fill copies the request's fields onto the book, or responds with what is wrong with them.\n// Fields left out are only an error when all of them are required.\nfunc fill(c *gin.Context, book *Book, required bool) bool {\n    var input any\n    if err := json.UnmarshalRead(c.Request.Body, &input, jsontext.AllowDuplicateNames(true)); err != nil {\n        fail(c, http.StatusBadRequest, \"The request body is not valid JSON.\")\n        return false\n    }\n    fields, _ := input.(map[string]any)\n\n    details := map[string][]string{}\n    for name, target := range map[string]*string{\"title\": &book.Title, \"author\": &book.Author} {\n        value, present := fields[name]\n        if !present && !required {\n            continue\n        }\n\n        text, _ := value.(string)\n        text = strings.TrimSpace(text)\n        switch {\n        case text == \"\":\n            details[name] = []string{\"This field is required and must be text.\"}\n        case utf8.RuneCountInString(text) > 255:\n            details[name] = []string{\"This field must be 255 characters or fewer.\"}\n        default:\n            *target = text\n        }\n    }\n\n    if len(details) > 0 {\n        invalid(c, details)\n        return false\n    }\n    return true\n}"
+      }
+    ],
+    "Change a book": [
+      {
+        "file": "go/gin/books.go",
+        "line": 46,
+        "code": "func (h bookHandler) update(c *gin.Context) {\n    book, found := h.find(c)\n    if found && fill(c, &book, false) {\n        must(h.db.Save(&book).Error)\n        okay(c, http.StatusOK, book)\n    }\n}"
+      },
+      {
+        "file": "go/gin/books.go",
+        "line": 61,
+        "code": "func (h bookHandler) find(c *gin.Context) (book Book, found bool) {\n    id, err := strconv.ParseInt(c.Param(\"id\"), 10, 64)\n    if err == nil {\n        err = h.db.First(&book, \"id = ?\", id).Error\n        if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {\n            panic(err)\n        }\n    }\n    if err != nil {\n        fail(c, http.StatusNotFound, \"The book could not be found.\")\n        return book, false\n    }\n    return book, true\n}"
+      },
+      {
+        "file": "go/gin/books.go",
+        "line": 76,
+        "code": "// fill copies the request's fields onto the book, or responds with what is wrong with them.\n// Fields left out are only an error when all of them are required.\nfunc fill(c *gin.Context, book *Book, required bool) bool {\n    var input any\n    if err := json.UnmarshalRead(c.Request.Body, &input, jsontext.AllowDuplicateNames(true)); err != nil {\n        fail(c, http.StatusBadRequest, \"The request body is not valid JSON.\")\n        return false\n    }\n    fields, _ := input.(map[string]any)\n\n    details := map[string][]string{}\n    for name, target := range map[string]*string{\"title\": &book.Title, \"author\": &book.Author} {\n        value, present := fields[name]\n        if !present && !required {\n            continue\n        }\n\n        text, _ := value.(string)\n        text = strings.TrimSpace(text)\n        switch {\n        case text == \"\":\n            details[name] = []string{\"This field is required and must be text.\"}\n        case utf8.RuneCountInString(text) > 255:\n            details[name] = []string{\"This field must be 255 characters or fewer.\"}\n        default:\n            *target = text\n        }\n    }\n\n    if len(details) > 0 {\n        invalid(c, details)\n        return false\n    }\n    return true\n}"
+      }
+    ],
+    "Delete a book": [
+      {
+        "file": "go/gin/books.go",
+        "line": 54,
+        "code": "func (h bookHandler) destroy(c *gin.Context) {\n    if book, found := h.find(c); found {\n        must(h.db.Delete(&book).Error)\n        c.Status(http.StatusNoContent)\n    }\n}"
+      },
+      {
+        "file": "go/gin/books.go",
+        "line": 61,
+        "code": "func (h bookHandler) find(c *gin.Context) (book Book, found bool) {\n    id, err := strconv.ParseInt(c.Param(\"id\"), 10, 64)\n    if err == nil {\n        err = h.db.First(&book, \"id = ?\", id).Error\n        if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {\n            panic(err)\n        }\n    }\n    if err != nil {\n        fail(c, http.StatusNotFound, \"The book could not be found.\")\n        return book, false\n    }\n    return book, true\n}"
+      }
+    ],
+    "Who is signed in": [
+      {
+        "file": "go/gin/auth.go",
+        "line": 58,
+        "code": "func me(c *gin.Context) {\n    okay(c, http.StatusOK, gin.H{\"logged_in_as\": c.GetString(\"username\")})\n}"
+      }
+    ],
+    "About this API": [
+      {
+        "file": "go/gin/router.go",
+        "line": 33,
+        "code": "router.Match(read, \"/\", func(c *gin.Context) {\n    okay(c, http.StatusOK, gin.H{\n        \"message\":   \"Okay\",\n        \"language\":  \"Go\",\n        \"framework\": \"Gin\",\n        \"packages\":  []string{\"GORM\", \"golang-jwt\"},\n    })\n})"
+      }
+    ]
+  },
+  "go-laravel": {
+    "List books": [
+      {
+        "file": "go/laravel/handlers/books/books.go",
+        "line": 70,
+        "code": "func Index(r *web.Request) *web.Response {\n    books, err := model.Query[models.Book]().OrderBy(\"id\").Get(r)\n    if err != nil {\n        return web.Fail(err)\n    }\n\n    return envelope.Okay(books)\n}"
+      }
+    ],
+    "Read a book": [
+      {
+        "file": "go/laravel/handlers/books/books.go",
+        "line": 79,
+        "code": "func Show(r *web.Request) *web.Response {\n    book := found(r)\n    return envelope.Okay(book)\n}"
+      },
+      {
+        "file": "go/laravel/handlers/books/books.go",
+        "line": 66,
+        "code": "func found(r *web.Request) models.Book {\n    return r.Value(bookKey{}).(models.Book)\n}"
+      },
+      {
+        "file": "go/laravel/handlers/books/books.go",
+        "line": 57,
+        "code": "func (Find) Handle(r *web.Request, next web.Next) *web.Response {\n    book, err := model.FromRoute[models.Book](r)\n    if err != nil {\n        return web.Fail(err)\n    }\n\n    return next(r.WithContext(context.WithValue(r, bookKey{}, book)))\n}"
+      }
+    ],
+    "Add a book": [
+      {
+        "file": "go/laravel/handlers/books/books.go",
+        "line": 84,
+        "code": "func Store(r *web.Request) *web.Response {\n    form, err := validate[StoreBook](r)\n    if err != nil {\n        return web.Fail(err)\n    }\n\n    book := models.Book{Title: form.Title, Author: form.Author}\n    if err := model.Create(r, &book); err != nil {\n        return web.Fail(err)\n    }\n\n    return envelope.Okay(book).WithStatus(http.StatusCreated)\n}"
+      },
+      {
+        "file": "go/laravel/handlers/books/books.go",
+        "line": 17,
+        "code": "type StoreBook struct {\n    Title  string `json:\"title\"`\n    Author string `json:\"author\"`\n}"
+      },
+      {
+        "file": "go/laravel/handlers/books/books.go",
+        "line": 22,
+        "code": "func (f *StoreBook) Rules() validation.Rules {\n    return validation.For(f,\n        rule.Field(&f.Title, rule.Required, rule.Max(255)),\n        rule.Field(&f.Author, rule.Required, rule.Max(255)),\n    )\n}"
+      },
+      {
+        "file": "go/laravel/handlers/books/books.go",
+        "line": 41,
+        "code": "// validate also refuses an empty body, which Laravel reads as one without fields.\nfunc validate[T any](r *web.Request) (T, error) {\n    if r.ContentLength == 0 {\n        var none T\n        return none, &web.Error{Status: http.StatusBadRequest}\n    }\n\n    return r.Validate[T]()\n}"
+      }
+    ],
+    "Change a book": [
+      {
+        "file": "go/laravel/handlers/books/books.go",
+        "line": 98,
+        "code": "func Update(r *web.Request) *web.Response {\n    book := found(r)\n    form, err := validate[UpdateBook](r)\n    if err != nil {\n        return web.Fail(err)\n    }\n\n    if err := model.Update(r, &book, db.Values{\"title\": form.Title, \"author\": form.Author}); err != nil {\n        return web.Fail(err)\n    }\n\n    return envelope.Okay(book)\n}"
+      },
+      {
+        "file": "go/laravel/handlers/books/books.go",
+        "line": 29,
+        "code": "type UpdateBook struct {\n    Title  validation.Sometimes[string] `json:\"title\"`\n    Author validation.Sometimes[string] `json:\"author\"`\n}"
+      },
+      {
+        "file": "go/laravel/handlers/books/books.go",
+        "line": 34,
+        "code": "func (f *UpdateBook) Rules() validation.Rules {\n    return validation.For(f,\n        rule.Field(&f.Title, rule.Required, rule.Max(255)),\n        rule.Field(&f.Author, rule.Required, rule.Max(255)),\n    )\n}"
+      },
+      {
+        "file": "go/laravel/handlers/books/books.go",
+        "line": 41,
+        "code": "// validate also refuses an empty body, which Laravel reads as one without fields.\nfunc validate[T any](r *web.Request) (T, error) {\n    if r.ContentLength == 0 {\n        var none T\n        return none, &web.Error{Status: http.StatusBadRequest}\n    }\n\n    return r.Validate[T]()\n}"
+      },
+      {
+        "file": "go/laravel/handlers/books/books.go",
+        "line": 66,
+        "code": "func found(r *web.Request) models.Book {\n    return r.Value(bookKey{}).(models.Book)\n}"
+      },
+      {
+        "file": "go/laravel/handlers/books/books.go",
+        "line": 57,
+        "code": "func (Find) Handle(r *web.Request, next web.Next) *web.Response {\n    book, err := model.FromRoute[models.Book](r)\n    if err != nil {\n        return web.Fail(err)\n    }\n\n    return next(r.WithContext(context.WithValue(r, bookKey{}, book)))\n}"
+      }
+    ],
+    "Delete a book": [
+      {
+        "file": "go/laravel/handlers/books/books.go",
+        "line": 112,
+        "code": "func Destroy(r *web.Request) *web.Response {\n    book := found(r)\n    if err := model.Delete(r, &book); err != nil {\n        return web.Fail(err)\n    }\n\n    return web.NoContent()\n}"
+      },
+      {
+        "file": "go/laravel/handlers/books/books.go",
+        "line": 66,
+        "code": "func found(r *web.Request) models.Book {\n    return r.Value(bookKey{}).(models.Book)\n}"
+      },
+      {
+        "file": "go/laravel/handlers/books/books.go",
+        "line": 57,
+        "code": "func (Find) Handle(r *web.Request, next web.Next) *web.Response {\n    book, err := model.FromRoute[models.Book](r)\n    if err != nil {\n        return web.Fail(err)\n    }\n\n    return next(r.WithContext(context.WithValue(r, bookKey{}, book)))\n}"
+      }
+    ],
+    "Who is signed in": [
+      {
+        "file": "go/laravel/handlers/sessions/sessions.go",
+        "line": 30,
+        "code": "func Show(r *web.Request) *web.Response {\n    return envelope.Okay(map[string]string{\"logged_in_as\": tokens.Username(r)})\n}"
+      }
+    ],
+    "About this API": [
+      {
+        "file": "go/laravel/routes/api.go",
+        "line": 29,
+        "code": "func about(*web.Request) *web.Response {\n    return envelope.Okay(map[string]any{\n        \"message\":   \"Okay\",\n        \"language\":  \"Go\",\n        \"framework\": \"Laravel\",\n        \"packages\":  []string{\"golang-jwt\"},\n    })\n}"
+      }
+    ]
+  },
+  "javascript-express": {
+    "List books": [
+      {
+        "file": "javascript/express/routes/books.js",
+        "line": 39,
+        "code": ".get(async (req, res) => {\n  res.okay(await prisma.books.findMany({ orderBy: { id: 'asc' } }));\n})"
+      }
+    ],
+    "Read a book": [
+      {
+        "file": "javascript/express/routes/books.js",
+        "line": 48,
+        "code": ".get(findBook, (req, res) => {\n  res.okay(req.book);\n})"
+      },
+      {
+        "file": "javascript/express/routes/books.js",
+        "line": 25,
+        "code": "async function findBook(req, res, next) {\n  const id = /^\\d{1,15}$/.test(req.params.id) ? Number(req.params.id) : 0;\n  // Prisma's Int is 32-bit and throws on anything larger.\n  req.book = id <= 0x7fffffff ? await prisma.books.findUnique({ where: { id } }) : null;\n  if (!req.book) throw new ApiError('The book could not be found.', 404);\n  next();\n}"
+      }
+    ],
+    "Add a book": [
+      {
+        "file": "javascript/express/routes/books.js",
+        "line": 42,
+        "code": ".post(readJson, async (req, res) => {\n  res.status(201).okay(await prisma.books.create({ data: validate(Book, req.body) }));\n})"
+      },
+      {
+        "file": "javascript/express/routes/books.js",
+        "line": 14,
+        "code": "const text = z.string().trim().min(1).max(255);"
+      },
+      {
+        "file": "javascript/express/routes/books.js",
+        "line": 15,
+        "code": "const Book = z.object({ title: text, author: text });"
+      },
+      {
+        "file": "javascript/express/routes/books.js",
+        "line": 17,
+        "code": "function validate(schema, body) {\n  const result = schema.safeParse(body === Object(body) && !Array.isArray(body) ? body : {});\n  if (!result.success) {\n    throw new ApiError('The request validation failed.', 422, z.flattenError(result.error).fieldErrors);\n  }\n  return result.data;\n}"
+      }
+    ],
+    "Change a book": [
+      {
+        "file": "javascript/express/routes/books.js",
+        "line": 51,
+        "code": ".put(findBook, readJson, async (req, res) => {\n  const data = validate(Book.partial(), req.body);\n  res.okay(await prisma.books.update({ where: { id: req.book.id }, data }));\n})"
+      },
+      {
+        "file": "javascript/express/routes/books.js",
+        "line": 14,
+        "code": "const text = z.string().trim().min(1).max(255);"
+      },
+      {
+        "file": "javascript/express/routes/books.js",
+        "line": 15,
+        "code": "const Book = z.object({ title: text, author: text });"
+      },
+      {
+        "file": "javascript/express/routes/books.js",
+        "line": 17,
+        "code": "function validate(schema, body) {\n  const result = schema.safeParse(body === Object(body) && !Array.isArray(body) ? body : {});\n  if (!result.success) {\n    throw new ApiError('The request validation failed.', 422, z.flattenError(result.error).fieldErrors);\n  }\n  return result.data;\n}"
+      },
+      {
+        "file": "javascript/express/routes/books.js",
+        "line": 25,
+        "code": "async function findBook(req, res, next) {\n  const id = /^\\d{1,15}$/.test(req.params.id) ? Number(req.params.id) : 0;\n  // Prisma's Int is 32-bit and throws on anything larger.\n  req.book = id <= 0x7fffffff ? await prisma.books.findUnique({ where: { id } }) : null;\n  if (!req.book) throw new ApiError('The book could not be found.', 404);\n  next();\n}"
+      }
+    ],
+    "Delete a book": [
+      {
+        "file": "javascript/express/routes/books.js",
+        "line": 55,
+        "code": ".delete(findBook, async (req, res) => {\n  await prisma.books.delete({ where: { id: req.book.id } });\n  res.status(204).end();\n})"
+      },
+      {
+        "file": "javascript/express/routes/books.js",
+        "line": 25,
+        "code": "async function findBook(req, res, next) {\n  const id = /^\\d{1,15}$/.test(req.params.id) ? Number(req.params.id) : 0;\n  // Prisma's Int is 32-bit and throws on anything larger.\n  req.book = id <= 0x7fffffff ? await prisma.books.findUnique({ where: { id } }) : null;\n  if (!req.book) throw new ApiError('The book could not be found.', 404);\n  next();\n}"
+      }
+    ],
+    "Who is signed in": [
+      {
+        "file": "javascript/express/app.js",
+        "line": 39,
+        "code": "app.route('/me')\n  .get(authenticate, (req, res) => res.okay({ logged_in_as: req.username }))\n  .all(methodNotAllowed);"
+      }
+    ],
+    "About this API": [
+      {
+        "file": "javascript/express/app.js",
+        "line": 28,
+        "code": "app.route('/')\n  .get((req, res) => {\n    res.okay({\n      message: 'Okay',\n      language: 'JavaScript',\n      framework: 'Express',\n      packages: ['Prisma', 'Zod', 'jsonwebtoken', 'express-rate-limit'],\n    });\n  })\n  .all(methodNotAllowed);"
+      }
+    ]
+  },
+  "python-flask": {
+    "List books": [
+      {
+        "file": "python/flask/app.py",
+        "line": 164,
+        "code": "@app.get(\"/books\")\n@jwt_required()\ndef get_books():\n    return okay(books_schema.dump(db.session.scalars(db.select(Book).order_by(Book.id))))"
+      }
+    ],
+    "Read a book": [
+      {
+        "file": "python/flask/app.py",
+        "line": 170,
+        "code": "@app.get(\"/books/<id>\")\n@jwt_required()\ndef get_book_by_id(id):\n    return okay(book_schema.dump(find_book(id)))"
+      },
+      {
+        "file": "python/flask/app.py",
+        "line": 103,
+        "code": "def find_book(id):\n    id = int(id) if id.isascii() and id.isdigit() and len(id) < 20 else 0\n    # SQLite cannot hold a larger number, and raises rather than finding nothing.\n    book = db.session.get(Book, id) if id < 2**63 else None\n    if book is None:\n        raise ApiException(\"The book could not be found.\", 404)\n    return book"
+      }
+    ],
+    "Add a book": [
+      {
+        "file": "python/flask/app.py",
+        "line": 176,
+        "code": "@app.post(\"/books\")\n@jwt_required()\ndef create_book():\n    book = Book(**validated())\n    db.session.add(book)\n    db.session.commit()\n\n    return okay(book_schema.dump(book), 201)"
+      },
+      {
+        "file": "python/flask/app.py",
+        "line": 62,
+        "code": "class BookSchema(ma.Schema):\n    class Meta:\n        unknown = EXCLUDE\n\n    id = fields.Integer(dump_only=True)\n    title = fields.String(required=True, validate=validate.Length(min=1, max=255))\n    author = fields.String(required=True, validate=validate.Length(min=1, max=255))\n\n    @pre_load\n    def trim(self, data, **kwargs):\n        if not isinstance(data, dict):\n            return {}\n        return {key: value.strip() if isinstance(value, str) else value for key, value in data.items()}"
+      },
+      {
+        "file": "python/flask/app.py",
+        "line": 112,
+        "code": "def validated(partial=False):\n    try:\n        return book_schema.load(read_json(), partial=partial)\n    except ValidationError as err:\n        raise ApiException(\"The request validation failed.\", 422, err.messages)"
+      },
+      {
+        "file": "python/flask/app.py",
+        "line": 77,
+        "code": "def read_json():\n    # Forced, because a request without a body has no content type to check.\n    data = request.get_json(force=True)\n    try:\n        # Python reads text that is not valid Unicode, but cannot store it.\n        json.dumps(data, ensure_ascii=False).encode()\n    except UnicodeEncodeError:\n        raise ApiException(\"The request body is not valid JSON.\", 400)\n    return data"
+      }
+    ],
+    "Change a book": [
+      {
+        "file": "python/flask/app.py",
+        "line": 186,
+        "code": "@app.put(\"/books/<id>\")\n@jwt_required()\ndef update_book(id):\n    book = find_book(id)\n    for name, value in validated(partial=True).items():\n        setattr(book, name, value)\n    db.session.commit()\n\n    return okay(book_schema.dump(book))"
+      },
+      {
+        "file": "python/flask/app.py",
+        "line": 62,
+        "code": "class BookSchema(ma.Schema):\n    class Meta:\n        unknown = EXCLUDE\n\n    id = fields.Integer(dump_only=True)\n    title = fields.String(required=True, validate=validate.Length(min=1, max=255))\n    author = fields.String(required=True, validate=validate.Length(min=1, max=255))\n\n    @pre_load\n    def trim(self, data, **kwargs):\n        if not isinstance(data, dict):\n            return {}\n        return {key: value.strip() if isinstance(value, str) else value for key, value in data.items()}"
+      },
+      {
+        "file": "python/flask/app.py",
+        "line": 112,
+        "code": "def validated(partial=False):\n    try:\n        return book_schema.load(read_json(), partial=partial)\n    except ValidationError as err:\n        raise ApiException(\"The request validation failed.\", 422, err.messages)"
+      },
+      {
+        "file": "python/flask/app.py",
+        "line": 77,
+        "code": "def read_json():\n    # Forced, because a request without a body has no content type to check.\n    data = request.get_json(force=True)\n    try:\n        # Python reads text that is not valid Unicode, but cannot store it.\n        json.dumps(data, ensure_ascii=False).encode()\n    except UnicodeEncodeError:\n        raise ApiException(\"The request body is not valid JSON.\", 400)\n    return data"
+      },
+      {
+        "file": "python/flask/app.py",
+        "line": 103,
+        "code": "def find_book(id):\n    id = int(id) if id.isascii() and id.isdigit() and len(id) < 20 else 0\n    # SQLite cannot hold a larger number, and raises rather than finding nothing.\n    book = db.session.get(Book, id) if id < 2**63 else None\n    if book is None:\n        raise ApiException(\"The book could not be found.\", 404)\n    return book"
+      }
+    ],
+    "Delete a book": [
+      {
+        "file": "python/flask/app.py",
+        "line": 197,
+        "code": "@app.delete(\"/books/<id>\")\n@jwt_required()\ndef delete_book(id):\n    db.session.delete(find_book(id))\n    db.session.commit()\n\n    return \"\", 204"
+      },
+      {
+        "file": "python/flask/app.py",
+        "line": 103,
+        "code": "def find_book(id):\n    id = int(id) if id.isascii() and id.isdigit() and len(id) < 20 else 0\n    # SQLite cannot hold a larger number, and raises rather than finding nothing.\n    book = db.session.get(Book, id) if id < 2**63 else None\n    if book is None:\n        raise ApiException(\"The book could not be found.\", 404)\n    return book"
+      }
+    ],
+    "Who is signed in": [
+      {
+        "file": "python/flask/app.py",
+        "line": 158,
+        "code": "@app.get(\"/me\")\n@jwt_required()\ndef me():\n    return okay({\"logged_in_as\": get_jwt_identity()})"
+      }
+    ],
+    "About this API": [
+      {
+        "file": "python/flask/app.py",
+        "line": 135,
+        "code": "@app.get(\"/\")\ndef index():\n    return okay({\n        \"message\": \"Okay\",\n        \"language\": \"Python\",\n        \"framework\": \"Flask\",\n        \"packages\": [\"Flask-JWT-Extended\", \"Flask-SQLAlchemy\", \"Flask-Marshmallow\", \"Flask-Limiter\"],\n    })"
+      }
+    ]
+  },
+  "php-laravel": {
+    "List books": [
+      {
+        "file": "php/laravel/app/Http/Controllers/BookController.php",
+        "line": 11,
+        "code": "public function index()\n{\n    return BookResource::collection(Book::orderBy('id')->get());\n}"
+      }
+    ],
+    "Read a book": [
+      {
+        "file": "php/laravel/app/Http/Controllers/BookController.php",
+        "line": 16,
+        "code": "public function show(Book $book)\n{\n    return BookResource::make($book);\n}"
+      }
+    ],
+    "Add a book": [
+      {
+        "file": "php/laravel/app/Http/Controllers/BookController.php",
+        "line": 21,
+        "code": "public function store(BookRequest $request)\n{\n    $book = Book::create($request->validated());\n\n    return BookResource::make($book);\n}"
+      },
+      {
+        "file": "php/laravel/app/Http/Requests/BookRequest.php",
+        "line": 7,
+        "code": "class BookRequest extends FormRequest\n{\n    /**\n     * Laravel treats a body it cannot read as an empty one, so this checks it first.\n     */\n    protected function prepareForValidation(): void\n    {\n        json_decode($this->getContent());\n        abort_if(json_last_error() !== JSON_ERROR_NONE, 400, 'The request body is not valid JSON.');\n    }\n\n    /**\n     * @return array<string, string>\n     */\n    public function rules(): array\n    {\n        $presence = $this->isMethod('PUT') ? 'sometimes|required' : 'required';\n\n        return [\n            'title' => \"$presence|string|max:255\",\n            'author' => \"$presence|string|max:255\",\n        ];\n    }\n}"
+      }
+    ],
+    "Change a book": [
+      {
+        "file": "php/laravel/app/Http/Controllers/BookController.php",
+        "line": 28,
+        "code": "public function update(BookRequest $request, Book $book)\n{\n    $book->update($request->validated());\n\n    return BookResource::make($book);\n}"
+      },
+      {
+        "file": "php/laravel/app/Http/Requests/BookRequest.php",
+        "line": 7,
+        "code": "class BookRequest extends FormRequest\n{\n    /**\n     * Laravel treats a body it cannot read as an empty one, so this checks it first.\n     */\n    protected function prepareForValidation(): void\n    {\n        json_decode($this->getContent());\n        abort_if(json_last_error() !== JSON_ERROR_NONE, 400, 'The request body is not valid JSON.');\n    }\n\n    /**\n     * @return array<string, string>\n     */\n    public function rules(): array\n    {\n        $presence = $this->isMethod('PUT') ? 'sometimes|required' : 'required';\n\n        return [\n            'title' => \"$presence|string|max:255\",\n            'author' => \"$presence|string|max:255\",\n        ];\n    }\n}"
+      }
+    ],
+    "Delete a book": [
+      {
+        "file": "php/laravel/app/Http/Controllers/BookController.php",
+        "line": 35,
+        "code": "public function destroy(Book $book)\n{\n    $book->delete();\n\n    return response()->noContent();\n}"
+      }
+    ],
+    "Who is signed in": [
+      {
+        "file": "php/laravel/app/Http/Controllers/AuthController.php",
+        "line": 29,
+        "code": "public function show(Request $request)\n{\n    return response()->json(['logged_in_as' => $request->attributes->get('username')]);\n}"
+      }
+    ],
+    "About this API": [
+      {
+        "file": "php/laravel/routes/api.php",
+        "line": 8,
+        "code": "Route::get('/', fn () => response()->json([\n    'message' => 'Okay',\n    'language' => 'PHP',\n    'framework' => 'Laravel',\n    'packages' => ['Eloquent', 'php-jwt'],\n]));"
+      }
+    ]
+  },
+  "rust-laravel": {
+    "List books": [
+      {
+        "file": "rust/laravel/src/http/handlers/books.rs",
+        "line": 27,
+        "code": "pub async fn index() -> laravel::Result<Json<Okay<Vec<Book>>>> {\n    Ok(okay(Book::query().order_by(Book::id.asc()).get().await?))\n}"
+      }
+    ],
+    "Read a book": [
+      {
+        "file": "rust/laravel/src/http/handlers/books.rs",
+        "line": 31,
+        "code": "pub async fn show(book: Book) -> Json<Okay<Book>> {\n    okay(book)\n}"
+      }
+    ],
+    "Add a book": [
+      {
+        "file": "rust/laravel/src/http/handlers/books.rs",
+        "line": 35,
+        "code": "pub async fn store(Strict(form): Strict<StoreBook>) -> laravel::Result<(StatusCode, Json<Okay<Book>>)> {\n    let book = create!(Book { ..form }).await?;\n\n    Ok((StatusCode::CREATED, okay(book)))\n}"
+      },
+      {
+        "file": "rust/laravel/src/http/handlers/books.rs",
+        "line": 9,
+        "code": "#[laravel::input(fills = Book)]\n#[validate(anyone)]\npub struct StoreBook {\n    #[validate(required, max_length(255))]\n    title: String,\n    #[validate(required, max_length(255))]\n    author: String,\n}"
+      }
+    ],
+    "Change a book": [
+      {
+        "file": "rust/laravel/src/http/handlers/books.rs",
+        "line": 41,
+        "code": "pub async fn update(mut book: Book, Strict(form): Strict<UpdateBook>) -> laravel::Result<Json<Okay<Book>>> {\n    update!(book { ..form }).await?;\n\n    Ok(okay(book))\n}"
+      },
+      {
+        "file": "rust/laravel/src/http/handlers/books.rs",
+        "line": 18,
+        "code": "#[laravel::input(fills = Book)]\n#[validate(anyone)]\npub struct UpdateBook {\n    #[validate(required, max_length(255))]\n    title: Sometimes<String>,\n    #[validate(required, max_length(255))]\n    author: Sometimes<String>,\n}"
+      }
+    ],
+    "Delete a book": [
+      {
+        "file": "rust/laravel/src/http/handlers/books.rs",
+        "line": 47,
+        "code": "pub async fn destroy(book: Book) -> laravel::Result<StatusCode> {\n    book.delete().await?;\n\n    Ok(StatusCode::NO_CONTENT)\n}"
+      }
+    ],
+    "Who is signed in": [
+      {
+        "file": "rust/laravel/src/http/handlers/sessions.rs",
+        "line": 22,
+        "code": "pub async fn show(Extension(Username(username)): Extension<Username>) -> Json<Okay<Value>> {\n    okay(json!({ \"logged_in_as\": username }))\n}"
+      }
+    ],
+    "About this API": [
+      {
+        "file": "rust/laravel/src/routes/api.rs",
+        "line": 22,
+        "code": "async fn about() -> Json<Okay<Value>> {\n    okay(json!({\n        \"message\": \"Okay\",\n        \"language\": \"Rust\",\n        \"framework\": \"Laravel\",\n        \"packages\": [\"jsonwebtoken\"],\n    }))\n}"
+      }
+    ]
+  },
+  "java-spring": {
+    "List books": [
+      {
+        "file": "java/spring/src/main/java/playground/BookController.java",
+        "line": 38,
+        "code": "@GetMapping\nEnvelope index() {\n    return Envelope.okay(books.findAll(Sort.by(\"id\")));\n}"
+      }
+    ],
+    "Read a book": [
+      {
+        "file": "java/spring/src/main/java/playground/BookController.java",
+        "line": 43,
+        "code": "@GetMapping(\"/{id}\")\nEnvelope show(@PathVariable long id) {\n    return Envelope.okay(find(id));\n}"
+      },
+      {
+        "file": "java/spring/src/main/java/playground/BookController.java",
+        "line": 69,
+        "code": "private Book find(long id) {\n    return books.findById(id).orElseThrow(BookNotFound::new);\n}"
+      }
+    ],
+    "Add a book": [
+      {
+        "file": "java/spring/src/main/java/playground/BookController.java",
+        "line": 48,
+        "code": "@PostMapping\n@ResponseStatus(HttpStatus.CREATED)\nEnvelope store(@RequestBody(required = false) byte[] body) {\n    Book book = new Book();\n    fill(book, read(body), true);\n    return Envelope.okay(books.save(book));\n}"
+      },
+      {
+        "file": "java/spring/src/main/java/playground/BookController.java",
+        "line": 73,
+        "code": "/** Read here, not by Spring, so that a missing book is reported before a bad body. */\nprivate JsonNode read(byte[] body) {\n    try {\n        JsonNode input = json.readTree(body == null ? new byte[0] : body);\n        if (input.isMissingNode()) throw new UnreadableBody();\n        return input;\n    } catch (JacksonException e) {\n        throw new UnreadableBody();\n    }\n}"
+      },
+      {
+        "file": "java/spring/src/main/java/playground/BookController.java",
+        "line": 84,
+        "code": "/** Copies the request's fields onto the book. Fields left out are only an error when all of them are required. */\nprivate static void fill(Book book, JsonNode input, boolean required) {\n    Map<String, List<String>> details = new TreeMap<>();\n    fill(\"title\", book::setTitle, input, required, details);\n    fill(\"author\", book::setAuthor, input, required, details);\n    if (!details.isEmpty()) throw new InvalidBook(details);\n}"
+      },
+      {
+        "file": "java/spring/src/main/java/playground/BookController.java",
+        "line": 92,
+        "code": "private static void fill(\n        String name, Consumer<String> set, JsonNode input, boolean required, Map<String, List<String>> details) {\n    if (!required && !input.has(name)) return;\n\n    JsonNode value = input.path(name);\n    if (value.isString() && !StandardCharsets.UTF_8.newEncoder().canEncode(value.stringValue())) {\n        throw new UnreadableBody();\n    }\n    String text = value.isString() ? OUTER_SPACE.matcher(value.stringValue()).replaceAll(\"\") : \"\";\n    if (text.isEmpty()) {\n        details.put(name, List.of(\"This field is required and must be text.\"));\n    } else if (text.codePointCount(0, text.length()) > 255) {\n        details.put(name, List.of(\"This field must be 255 characters or fewer.\"));\n    } else {\n        set.accept(text);\n    }\n}"
+      }
+    ],
+    "Change a book": [
+      {
+        "file": "java/spring/src/main/java/playground/BookController.java",
+        "line": 56,
+        "code": "@PutMapping(\"/{id}\")\nEnvelope update(@PathVariable long id, @RequestBody(required = false) byte[] body) {\n    Book book = find(id);\n    fill(book, read(body), false);\n    return Envelope.okay(books.save(book));\n}"
+      },
+      {
+        "file": "java/spring/src/main/java/playground/BookController.java",
+        "line": 69,
+        "code": "private Book find(long id) {\n    return books.findById(id).orElseThrow(BookNotFound::new);\n}"
+      },
+      {
+        "file": "java/spring/src/main/java/playground/BookController.java",
+        "line": 73,
+        "code": "/** Read here, not by Spring, so that a missing book is reported before a bad body. */\nprivate JsonNode read(byte[] body) {\n    try {\n        JsonNode input = json.readTree(body == null ? new byte[0] : body);\n        if (input.isMissingNode()) throw new UnreadableBody();\n        return input;\n    } catch (JacksonException e) {\n        throw new UnreadableBody();\n    }\n}"
+      },
+      {
+        "file": "java/spring/src/main/java/playground/BookController.java",
+        "line": 84,
+        "code": "/** Copies the request's fields onto the book. Fields left out are only an error when all of them are required. */\nprivate static void fill(Book book, JsonNode input, boolean required) {\n    Map<String, List<String>> details = new TreeMap<>();\n    fill(\"title\", book::setTitle, input, required, details);\n    fill(\"author\", book::setAuthor, input, required, details);\n    if (!details.isEmpty()) throw new InvalidBook(details);\n}"
+      },
+      {
+        "file": "java/spring/src/main/java/playground/BookController.java",
+        "line": 92,
+        "code": "private static void fill(\n        String name, Consumer<String> set, JsonNode input, boolean required, Map<String, List<String>> details) {\n    if (!required && !input.has(name)) return;\n\n    JsonNode value = input.path(name);\n    if (value.isString() && !StandardCharsets.UTF_8.newEncoder().canEncode(value.stringValue())) {\n        throw new UnreadableBody();\n    }\n    String text = value.isString() ? OUTER_SPACE.matcher(value.stringValue()).replaceAll(\"\") : \"\";\n    if (text.isEmpty()) {\n        details.put(name, List.of(\"This field is required and must be text.\"));\n    } else if (text.codePointCount(0, text.length()) > 255) {\n        details.put(name, List.of(\"This field must be 255 characters or fewer.\"));\n    } else {\n        set.accept(text);\n    }\n}"
+      }
+    ],
+    "Delete a book": [
+      {
+        "file": "java/spring/src/main/java/playground/BookController.java",
+        "line": 63,
+        "code": "@DeleteMapping(\"/{id}\")\n@ResponseStatus(HttpStatus.NO_CONTENT)\nvoid destroy(@PathVariable long id) {\n    books.delete(find(id));\n}"
+      },
+      {
+        "file": "java/spring/src/main/java/playground/BookController.java",
+        "line": 69,
+        "code": "private Book find(long id) {\n    return books.findById(id).orElseThrow(BookNotFound::new);\n}"
+      }
+    ],
+    "Who is signed in": [
+      {
+        "file": "java/spring/src/main/java/playground/SessionController.java",
+        "line": 57,
+        "code": "@GetMapping(\"/me\")\nEnvelope me(@AuthenticationPrincipal Jwt token) {\n    return Envelope.okay(Map.of(\"logged_in_as\", token.getSubject()));\n}"
+      }
+    ],
+    "About this API": [
+      {
+        "file": "java/spring/src/main/java/playground/SessionController.java",
+        "line": 34,
+        "code": "@GetMapping(\"/\")\nEnvelope about() {\n    return Envelope.okay(Map.of(\n            \"message\", \"Okay\",\n            \"language\", \"Java\",\n            \"framework\", \"Spring Boot\",\n            \"packages\", List.of(\"Spring Data JPA\", \"Spring Security\")));\n}"
+      }
+    ]
+  },
+  "csharp-aspnet": {
+    "List books": [
+      {
+        "file": "csharp/aspnet/Books.cs",
+        "line": 21,
+        "code": "private static async Task<IResult> Index(Database db) =>\n    Envelope.Okay(await db.Books.AsNoTracking().OrderBy(book => book.Id).ToListAsync());"
+      }
+    ],
+    "Read a book": [
+      {
+        "file": "csharp/aspnet/Books.cs",
+        "line": 24,
+        "code": "private static async Task<IResult> Show(string id, Database db) =>\n    await Find(id, db) is { } book ? Envelope.Okay(book) : NotFound;"
+      },
+      {
+        "file": "csharp/aspnet/Books.cs",
+        "line": 55,
+        "code": "private static async Task<Book?> Find(string id, Database db) =>\n    long.TryParse(id, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)\n        ? await db.Books.FindAsync(number)\n        : null;"
+      }
+    ],
+    "Add a book": [
+      {
+        "file": "csharp/aspnet/Books.cs",
+        "line": 27,
+        "code": "private static async Task<IResult> Store(HttpRequest request, Database db)\n{\n    var book = new Book();\n    if (await Fill(book, request, required: true) is { } problem) return problem;\n\n    db.Books.Add(book);\n    await db.SaveChangesAsync();\n    return Envelope.Okay(book, StatusCodes.Status201Created);\n}"
+      },
+      {
+        "file": "csharp/aspnet/Books.cs",
+        "line": 60,
+        "code": "/// <summary>\n/// Copies the request's fields onto the book, or returns what is wrong with them.\n/// Fields left out are only an error when all of them are required.\n/// </summary>\nprivate static async Task<IResult?> Fill(Book book, HttpRequest request, bool required)\n{\n    var details = new Dictionary<string, string[]>();\n    try\n    {\n        using var body = await JsonDocument.ParseAsync(request.Body);\n        Read(\"title\", text => book.Title = text);\n        Read(\"author\", text => book.Author = text);\n\n        void Read(string name, Action<string> set)\n        {\n            var value = default(JsonElement);\n            var present = body.RootElement.ValueKind == JsonValueKind.Object\n                && body.RootElement.TryGetProperty(name, out value);\n            if (!present && !required) return;\n\n            var text = value.ValueKind == JsonValueKind.String ? value.GetString()!.Trim() : \"\";\n            if (text == \"\") details[name] = [\"This field is required and must be text.\"];\n            else if (text.EnumerateRunes().Count() > 255) details[name] = [\"This field must be 255 characters or fewer.\"];\n            else set(text);\n        }\n    }\n    // GetString throws the second one for text that is not valid Unicode.\n    catch (Exception exception) when (exception is JsonException or InvalidOperationException)\n    {\n        return Envelope.Error(StatusCodes.Status400BadRequest, \"The request body is not valid JSON.\");\n    }\n\n    return details.Count > 0 ? Envelope.Invalid(details) : null;\n}"
+      }
+    ],
+    "Change a book": [
+      {
+        "file": "csharp/aspnet/Books.cs",
+        "line": 37,
+        "code": "private static async Task<IResult> Update(string id, HttpRequest request, Database db)\n{\n    if (await Find(id, db) is not { } book) return NotFound;\n    if (await Fill(book, request, required: false) is { } problem) return problem;\n\n    await db.SaveChangesAsync();\n    return Envelope.Okay(book);\n}"
+      },
+      {
+        "file": "csharp/aspnet/Books.cs",
+        "line": 55,
+        "code": "private static async Task<Book?> Find(string id, Database db) =>\n    long.TryParse(id, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)\n        ? await db.Books.FindAsync(number)\n        : null;"
+      },
+      {
+        "file": "csharp/aspnet/Books.cs",
+        "line": 60,
+        "code": "/// <summary>\n/// Copies the request's fields onto the book, or returns what is wrong with them.\n/// Fields left out are only an error when all of them are required.\n/// </summary>\nprivate static async Task<IResult?> Fill(Book book, HttpRequest request, bool required)\n{\n    var details = new Dictionary<string, string[]>();\n    try\n    {\n        using var body = await JsonDocument.ParseAsync(request.Body);\n        Read(\"title\", text => book.Title = text);\n        Read(\"author\", text => book.Author = text);\n\n        void Read(string name, Action<string> set)\n        {\n            var value = default(JsonElement);\n            var present = body.RootElement.ValueKind == JsonValueKind.Object\n                && body.RootElement.TryGetProperty(name, out value);\n            if (!present && !required) return;\n\n            var text = value.ValueKind == JsonValueKind.String ? value.GetString()!.Trim() : \"\";\n            if (text == \"\") details[name] = [\"This field is required and must be text.\"];\n            else if (text.EnumerateRunes().Count() > 255) details[name] = [\"This field must be 255 characters or fewer.\"];\n            else set(text);\n        }\n    }\n    // GetString throws the second one for text that is not valid Unicode.\n    catch (Exception exception) when (exception is JsonException or InvalidOperationException)\n    {\n        return Envelope.Error(StatusCodes.Status400BadRequest, \"The request body is not valid JSON.\");\n    }\n\n    return details.Count > 0 ? Envelope.Invalid(details) : null;\n}"
+      }
+    ],
+    "Delete a book": [
+      {
+        "file": "csharp/aspnet/Books.cs",
+        "line": 46,
+        "code": "private static async Task<IResult> Destroy(string id, Database db)\n{\n    if (await Find(id, db) is not { } book) return NotFound;\n\n    db.Books.Remove(book);\n    await db.SaveChangesAsync();\n    return Results.NoContent();\n}"
+      },
+      {
+        "file": "csharp/aspnet/Books.cs",
+        "line": 55,
+        "code": "private static async Task<Book?> Find(string id, Database db) =>\n    long.TryParse(id, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)\n        ? await db.Books.FindAsync(number)\n        : null;"
+      }
+    ],
+    "Who is signed in": [
+      {
+        "file": "csharp/aspnet/Sessions.cs",
+        "line": 36,
+        "code": "app.MapRead(\"/me\", (ClaimsPrincipal user) => Envelope.Okay(new { logged_in_as = user.Identity!.Name }))\n    .RequireAuthorization();"
+      }
+    ],
+    "About this API": [
+      {
+        "file": "csharp/aspnet/Program.cs",
+        "line": 68,
+        "code": "app.MapRead(\"/\", () => Envelope.Okay(new\n{\n    message = \"Okay\",\n    language = \"C#\",\n    framework = \"ASP.NET Core\",\n    packages = new[] { \"Entity Framework Core\", \"JwtBearer\" },\n}));"
+      }
+    ]
+  }
+}

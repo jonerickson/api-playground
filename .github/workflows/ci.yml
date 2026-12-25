@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  conformance:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: go-gin, port: 3001 }
+          - { api: javascript-express, port: 3002 }
+          - { api: python-flask, port: 3003 }
+          - { api: php-laravel, port: 3004 }
+          - { api: go-laravel, port: 3005 }
+          - { api: rust-laravel, port: 3006 }
+          - { api: java-spring, port: 3007 }
+          - { api: csharp-aspnet, port: 3008 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: docker compose up -d --build --wait ${{ matrix.api }}
+      - run: node --test conformance/books.test.mjs
+        env:
+          BASE_URL: http://localhost:${{ matrix.port }}
+      - if: failure()
+        run: docker compose logs ${{ matrix.api }}
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm run check

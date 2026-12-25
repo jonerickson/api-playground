@@ -1,0 +1,201 @@
+openapi: 3.1.0
+info:
+  title: Books
+  version: 1.0.0
+  description: |
+    The contract every API in this repository implements. `conformance/` checks it.
+
+    - Successful responses are `{"status": "okay", "data": ...}`.
+    - Errors are `{"status": "error", "message": "..."}`, with `details` when validation fails.
+      The text inside `details` is up to each implementation.
+    - Requests that will not accept JSON get a 406, and bodies that are not JSON get a 415.
+    - A page asked for with a method it does not have gives a 405, and an address with no page a 404.
+      Addresses do not end in a slash.
+    - Every page to read also answers HEAD.
+    - A book that does not exist is a 404, whatever is wrong with the request body.
+    - Bodies that are empty, are not UTF-8 or are not valid JSON get a 400.
+    - Tokens are JWTs signed with HS256, and must have an end.
+    - Each client may make `RATE_LIMIT` requests a minute (100 by default), then gets a 429.
+      `X-RateLimit-Limit` and `X-RateLimit-Remaining` count them, and a 429 says when to `Retry-After`.
+servers:
+  - { url: "http://localhost:3001", description: Go with Gin }
+  - { url: "http://localhost:3002", description: JavaScript with Express }
+  - { url: "http://localhost:3003", description: Python with Flask }
+  - { url: "http://localhost:3004", description: PHP with Laravel }
+  - { url: "http://localhost:3005", description: Go with Laravel }
+  - { url: "http://localhost:3006", description: Rust with Laravel }
+  - { url: "http://localhost:3007", description: Java with Spring Boot }
+  - { url: "http://localhost:3008", description: "C# with ASP.NET Core" }
+security:
+  - token: []
+paths:
+  /:
+    get:
+      summary: Describe this API
+      security: []
+      responses:
+        "200":
+          description: What it is built with
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { const: okay }
+                  data:
+                    type: object
+                    required: [message, language, framework, packages]
+                    properties:
+                      message: { const: Okay }
+                      language: { type: string }
+                      framework: { type: string }
+                      packages: { type: array, items: { type: string } }
+        "429": { $ref: "#/components/responses/Error" }
+  /login:
+    post:
+      summary: Exchange a username and password for a token
+      security:
+        - password: []
+      responses:
+        "200":
+          description: A token that lasts an hour
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { const: okay }
+                  data:
+                    type: object
+                    required: [access_token, type, expires_in]
+                    properties:
+                      access_token: { type: string }
+                      type: { const: bearer }
+                      expires_in: { const: 3600 }
+        "401": { $ref: "#/components/responses/Error" }
+  /me:
+    get:
+      summary: Say who is signed in
+      responses:
+        "200":
+          description: The signed-in user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { const: okay }
+                  data:
+                    type: object
+                    required: [logged_in_as]
+                    properties:
+                      logged_in_as: { type: string }
+        "401": { $ref: "#/components/responses/Error" }
+  /books:
+    get:
+      summary: List every book, oldest first
+      responses:
+        "200":
+          description: The books
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { const: okay }
+                  data: { type: array, items: { $ref: "#/components/schemas/Book" } }
+        "401": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Add a book
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/BookInput"
+                - required: [title, author]
+      responses:
+        "201": { $ref: "#/components/responses/Book" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /books/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      summary: Read a book
+      responses:
+        "200": { $ref: "#/components/responses/Book" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      summary: Change a book. Fields left out stay as they are.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BookInput" }
+      responses:
+        "200": { $ref: "#/components/responses/Book" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    delete:
+      summary: Delete a book. Its id is never used again.
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    password: { type: http, scheme: basic }
+    token: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    BookInput:
+      type: object
+      description: Surrounding spaces are trimmed, and unknown fields are ignored.
+      properties:
+        title: { type: string, minLength: 1, maxLength: 255 }
+        author: { type: string, minLength: 1, maxLength: 255 }
+    Book:
+      type: object
+      required: [id, title, author]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        author: { type: string }
+  responses:
+    Book:
+      description: The book
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status: { const: okay }
+              data: { $ref: "#/components/schemas/Book" }
+    Error:
+      description: What went wrong
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [status, message]
+            properties:
+              status: { const: error }
+              message: { type: string }
+    Invalid:
+      description: What is wrong with each field
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [status, message, details]
+            properties:
+              status: { const: error }
+              message: { type: string }
+              details:
+                type: object
+                additionalProperties: { type: array, items: { type: string } }
