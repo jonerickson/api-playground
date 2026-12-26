@@ -153,6 +153,71 @@ paths:
         "204": { description: Deleted }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /wait:
+    get:
+      summary: Ask a slow service, and pass on its answer
+      description: |
+        Makes one GET request to `UPSTREAM_URL`, which takes about 100 ms, and answers with the `message` it sent.
+        Other requests are answered meanwhile. Gives up after 5 seconds. Nothing is cached.
+      responses:
+        "200":
+          description: What the slow service said
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { const: okay }
+                  data:
+                    type: object
+                    required: [message]
+                    properties:
+                      message: { const: Worth the wait }
+        "401": { $ref: "#/components/responses/Error" }
+        "502":
+          description: "The slow service failed, sent something else or took too long: `The slow service did not answer.`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /primes:
+    get:
+      summary: Count the primes below 100,000
+      description: |
+        Runs the sieve of Eratosthenes afresh for every request, to compare the languages themselves. Each API writes
+        the same plain loops: an array of 100,000 flags; for each i from 2 while i * i < 100,000, if i is unmarked, a
+        loop marks i * i, i * i + i and so on; then a loop counts the unmarked numbers from 2. No library, slice
+        assignment, bit packing, cache or skipping of even numbers.
+      responses:
+        "200":
+          description: The count
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { const: okay }
+                  data:
+                    type: object
+                    required: [below, count]
+                    properties:
+                      below: { const: 100000 }
+                      count: { const: 9592 }
+        "401": { $ref: "#/components/responses/Error" }
+  /stream:
+    get:
+      summary: Send 1,000 books, one at a time
+      description: |
+        The body is one JSON object to a line, each ending in a newline, with no envelope. The books are made up rather
+        than read from the database: book n is `{"id":n,"title":"Book n","author":"Author n"}`. Each is written and
+        flushed on its own, so the first arrives before the last is made, and there is no `Content-Length`.
+        `Accept` is checked as it is everywhere else.
+      responses:
+        "200":
+          description: The books
+          content:
+            application/x-ndjson:
+              schema: { type: string }
+        "401": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     password: { type: http, scheme: basic }
@@ -171,6 +236,12 @@ components:
         id: { type: integer }
         title: { type: string }
         author: { type: string }
+    Error:
+      type: object
+      required: [status, message]
+      properties:
+        status: { const: error }
+        message: { type: string }
   responses:
     Book:
       description: The book
@@ -185,12 +256,7 @@ components:
       description: What went wrong
       content:
         application/json:
-          schema:
-            type: object
-            required: [status, message]
-            properties:
-              status: { const: error }
-              message: { type: string }
+          schema: { $ref: "#/components/schemas/Error" }
     Invalid:
       description: What is wrong with each field
       content:

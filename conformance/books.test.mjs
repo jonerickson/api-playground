@@ -214,6 +214,52 @@ test('refuses bodies that are not valid JSON', async () => {
   assert.equal((await call('POST', '/books')).status, 400, 'no body at all');
 });
 
+test('asks the slow service without holding up others', async () => {
+  assertError(await call('GET', '/wait', { auth: null }), 401, 'Unauthenticated.');
+  const started = performance.now();
+  const answers = await Promise.all([call('GET', '/wait'), call('GET', '/wait'), call('GET', '/wait')]);
+  const elapsed = performance.now() - started;
+  for (const { status, body } of answers) {
+    assert.equal(status, 200);
+    assert.deepEqual(body, { status: 'okay', data: { message: 'Worth the wait' } });
+  }
+  assert.ok(elapsed >= 95, `took ${elapsed} ms, so it did not ask the slow service`);
+});
+
+test('counts primes', async () => {
+  assertError(await call('GET', '/primes', { auth: null }), 401, 'Unauthenticated.');
+  const { status, body } = await call('GET', '/primes');
+  assert.equal(status, 200);
+  assert.deepEqual(body, { status: 'okay', data: { below: 100_000, count: 9592 } });
+});
+
+test('streams books one at a time', async () => {
+  assertError(await call('GET', '/stream', { auth: null }), 401, 'Unauthenticated.');
+  const headers = { Accept: 'application/json', Authorization: `Bearer ${token}` };
+  const books = Array.from({ length: 1000 }, (_, n) => ({ id: n + 1, title: `Book ${n + 1}`, author: `Author ${n + 1}` }));
+  const expected = books.map((book) => `${JSON.stringify(book)}\n`).join('');
+  // A slow reader can find that a fast answer has all arrived, so one answer in pieces out of five is enough.
+  let pieces = 0;
+  for (let attempt = 0; attempt < 5 && pieces < 2; attempt++) {
+    const response = await fetch(`${BASE_URL}/stream`, { headers });
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /^application\/x-ndjson/);
+    assert.equal(response.headers.get('content-length'), null, 'the whole answer was ready before it was sent');
+    let text = '';
+    pieces = 0;
+    for await (const piece of response.body.pipeThrough(new TextDecoderStream())) {
+      text += piece;
+      pieces++;
+    }
+    assert.equal(text, expected);
+  }
+  assert.ok(pieces > 1, 'everything arrived at once');
+
+  const head = await call('HEAD', '/stream');
+  assert.equal(head.status, 200);
+  assert.equal(head.body, null);
+});
+
 test('answers many writes at once', async () => {
   // Far more than the threads and database connections any API has, when the rate limit is out of the way.
   const count = Number((await call('GET', '/')).headers.get('x-ratelimit-limit')) > 1000 ? 300 : 6;

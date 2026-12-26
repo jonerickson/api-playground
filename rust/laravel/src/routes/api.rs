@@ -2,7 +2,7 @@ use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use crate::envelope::{Okay, okay};
-use crate::http::handlers::{books, sessions};
+use crate::http::handlers::{books, primes, sessions, stream, wait};
 use crate::http::middleware::authenticate;
 
 pub fn routes(route: &mut Router) {
@@ -16,6 +16,9 @@ pub fn routes(route: &mut Router) {
         route.get("/books/{book}", books::show);
         route.put("/books/{book}", books::update);
         route.delete("/books/{book}", books::destroy);
+        route.get("/wait", wait::show);
+        route.get("/primes", primes::show);
+        route.get("/stream", stream::show);
     });
 }
 

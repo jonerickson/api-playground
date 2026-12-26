@@ -6,6 +6,9 @@ defmodule PlaygroundWeb.FallbackController do
   def call(conn, {:error, :no_book}), do: fail(conn, 404, "The book could not be found.")
   def call(conn, {:error, :bad_json}), do: fail(conn, 400, "The request body is not valid JSON.")
 
+  def call(conn, {:error, :no_answer}),
+    do: fail(conn, 502, "The slow service did not answer.")
+
   def call(conn, {:error, %Ecto.Changeset{} = changeset}) do
     details =
       Ecto.Changeset.traverse_errors(changeset, fn {message, values} ->

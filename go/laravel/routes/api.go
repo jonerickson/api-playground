@@ -7,7 +7,10 @@ import (
 
 	"app/envelope"
 	"app/handlers/books"
+	"app/handlers/primes"
 	"app/handlers/sessions"
+	"app/handlers/stream"
+	"app/handlers/wait"
 	"app/tokens"
 )
 
@@ -24,6 +27,10 @@ func API(route *routing.Router, cfg *config.Config) {
 	book.Get("/books/{book}", books.Show)
 	book.Put("/books/{book}", books.Update)
 	book.Delete("/books/{book}", books.Destroy)
+
+	private.Get("/wait", wait.Show)
+	private.Get("/primes", primes.Show)
+	private.Get("/stream", stream.Show)
 }
 
 func about(*web.Request) *web.Response {

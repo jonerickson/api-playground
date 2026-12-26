@@ -6,13 +6,16 @@ The same small books API built in several languages and frameworks, a Next.js ap
 - `{language}/{framework}/`, such as `go/gin/`: one API each, with its own `Dockerfile`. Its id is `{language}-{framework}`, such as `go-gin`.
 - `web/`: the playground and the Benchmarks page. `/api/{id}/...` forwards to that API.
 - `bench/`: the benchmark runner (`run.mjs`) and the k6 script (`scenario.js`).
+- `conformance/stress.mjs`: puts each API through trouble and writes `web/data/stress.json`, for the Stress page.
+- `upstream/`: the slow service that `GET /wait` asks. Compose starts it with any API.
 
 ## Commands
 
 - Start everything: `docker compose up -d --build --wait` (one API: add its id)
 - Test an API: `BASE_URL=http://localhost:3001 node --test conformance/books.test.mjs`
 - Check the web app: `cd web && npm run build && npm run check`
-- Benchmark: `./bench/run.sh` (about 40 minutes; leave the machine idle)
+- Benchmark: `./bench/run.sh` (about 105 minutes, on 8 cores or more; leave the machine idle). For a short trial of one API, see the settings in that file, and set `OUTPUT`.
+- Stress: `node conformance/stress.mjs` (about 15 minutes). `APIS=go-gin OUTPUT=/tmp/stress.json` tries one.
 
 ## Adding a service
 
@@ -25,7 +28,11 @@ Its folder is `{language}/{framework}/` and its id is `{language}-{framework}`, 
 - [ ] The rate limiter counts in memory, by client address, over a minute. It ignores `X-Forwarded-For` and sends `X-RateLimit-Limit`, and `Retry-After` on a 429.
 - [ ] Creates its own SQLite database and table on start, with `AUTOINCREMENT` so ids are never reused.
 - [ ] Every connection sets `journal_mode = WAL`, `synchronous = NORMAL` and `busy_timeout = 5000`.
-- [ ] Reads `JWT_SECRET`, `RATE_LIMIT` and `ACCESS_LOG` (`off` silences request logs) from the environment.
+- [ ] Reads `JWT_SECRET`, `RATE_LIMIT`, `ACCESS_LOG` (`off` silences request logs), `UPSTREAM_URL` and `CORES` from the environment.
+- [ ] `GET /wait` asks `UPSTREAM_URL` once per request, gives up after 5 seconds, and is not held up by a small connection pool if the server can take more requests than that.
+- [ ] `GET /primes` is the same plain loops as the others, and `GET /stream` flushes each line on its own. Check that nothing compresses or joins the lines.
+- [ ] With `CORES` above 1 it makes use of them all, with a process for each if the language needs it. With 1 it runs just as it would without the setting.
+- [ ] Told to stop, it finishes the requests under way and exits within 10 seconds.
 - [ ] Uses the framework's usual libraries and idioms. Do not tune one API in ways the others are not.
 - [ ] Creates tables with only `id`, `title` and `author`, so that every API writes the same amount.
 - [ ] The container does not run as root.
@@ -49,11 +56,12 @@ Its folder is `{language}/{framework}/` and its id is `{language}-{framework}`, 
 
 ### 3. Prove it
 
-- [ ] The conformance tests pass, unchanged, both as normal and with the API started with `RATE_LIMIT=1000000000`, which makes them send 300 writes at once. If they miss a difference you notice, add a test and run it against every API.
+- [ ] The conformance tests pass, unchanged, both as normal and with the API started with `RATE_LIMIT=1000000000`, which makes them send 300 writes at once. With `CORES=4 API_CPUS=4` only the rate limit test may fail, as each process counts its own. If they miss a difference you notice, add a test and run it against every API.
 - [ ] In the playground, send each request to all the APIs. Only `/` and the wording of validation `details` should differ.
 - [ ] Run the benchmarks for every API, not just the new one, and commit `web/data/benchmarks.json`. Until then, the Benchmarks page lists the new API as not measured yet.
+- [ ] Run the stress script for every API and commit `web/data/stress.json`. Fix what fails because of our code. Leave what is down to how the server works, rather than tune one API.
 - [ ] The API has reached full speed by the end of the warm-up. If later runs are much faster than the first, lengthen `FIRST_WARM_UP_SECONDS`.
-- [ ] Errors are 0% and CPU is near 100%. If CPU is low, something other than the API set the pace: find out what before trusting the result.
+- [ ] Errors are 0% and CPU is near 100%, except in the Wait scenario, where 32 clients can make at most 320 requests a second. If CPU is low, something other than the API set the pace: find out what before trusting the result.
 
 ## Changing the contract
 
@@ -66,5 +74,5 @@ Change `openapi.yaml`, the conformance tests and every API together, then rerun 
 - The last conformance test uses up the minute's requests, so that API answers 429 for up to a minute. That is not a bug.
 - Rebuilding a container empties its database.
 - Never benchmark through `web/`: the extra hop would be measured too.
-- Do not edit `web/data/benchmarks.json` by hand.
+- Do not edit `web/data/benchmarks.json` or `web/data/stress.json` by hand.
 - After changing an API's code, run `cd web && npm run source` and commit `web/data/source.json`. `npm run check` fails until you do.

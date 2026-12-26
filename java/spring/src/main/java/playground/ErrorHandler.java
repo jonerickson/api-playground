@@ -7,6 +7,7 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 
@@ -44,6 +45,16 @@ class ErrorHandler {
     Envelope unreadable() {
         return Envelope.error("The request body is not valid JSON.");
     }
+
+    @ExceptionHandler(WorkController.NoAnswer.class)
+    @ResponseStatus(HttpStatus.BAD_GATEWAY)
+    Envelope noAnswer() {
+        return Envelope.error("The slow service did not answer.");
+    }
+
+    /** The client left before the whole answer was sent, so there is nobody to tell. */
+    @ExceptionHandler(AsyncRequestNotUsableException.class)
+    void clientLeft() {}
 
     @ExceptionHandler
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)

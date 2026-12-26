@@ -39,6 +39,7 @@ function readJson(req, res, next) {
     if (unreadable || (!err && req.body === undefined)) {
       return next(new ApiError('The request body is not valid JSON.', 400));
     }
+    if (err?.type === 'entity.too.large') return next(new ApiError('The POST data is too large.', 413));
     next(err);
   });
 }

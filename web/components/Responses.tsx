@@ -5,7 +5,17 @@ import FrameworkIcon from "@/components/FrameworkIcon";
 import RetryTimer from "@/components/RetryTimer";
 import Segmented from "@/components/Segmented";
 import type { Reply } from "@/lib/client";
-import { agrees, answered, comparable, compareLines, group, limited, type Line as LineOfReply } from "@/lib/compare";
+import {
+  agrees,
+  answered,
+  comparable,
+  compareLines,
+  group,
+  limited,
+  shorten,
+  type Gap as GapInReply,
+  type Line as LineOfReply,
+} from "@/lib/compare";
 import type { Endpoint } from "@/lib/endpoints";
 import { colour, type Language, type LanguageId } from "@/lib/languages";
 
@@ -103,6 +113,8 @@ type ResponseProps = {
 function Response({ members, common, compared, view }: ResponseProps) {
   const [{ language, reply }] = members;
   const shared = members.length > 1;
+  const streamed = reply.firstLineMs !== undefined;
+  const lines = () => compareLines(reply, compared && comparable(reply) ? common : null);
 
   function comparison() {
     if (!answered(reply)) return shared ? "Did not answer" : "No answer";
@@ -144,7 +156,9 @@ function Response({ members, common, compared, view }: ResponseProps) {
           )}
         </h3>
         <p className="mt-1 text-xs text-muted">{comparison()}</p>
-        {shared && (
+        {streamed ? (
+          <LineTimes members={members} named={shared} />
+        ) : shared && (
           <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs">
             {members.map(({ language: { id, name, framework } }) => (
               <li key={id} className="flex items-center gap-1.5 whitespace-nowrap">
@@ -171,15 +185,63 @@ function Response({ members, common, compared, view }: ResponseProps) {
       ) : reply.body ? (
         <pre className="type-data max-h-[28rem] overflow-auto py-3 text-[0.8125rem] leading-6" tabIndex={0}>
           <code className="block w-fit min-w-full">
-            {compareLines(reply, compared && comparable(reply) ? common : null).map((line, index) => (
-              <Line key={index} {...line} />
-            ))}
+            {(streamed ? shorten(lines()) : lines()).map((line, index) =>
+              "left" in line ? <Gap key={index} {...line} /> : <Line key={index} {...line} />,
+            )}
           </code>
         </pre>
       ) : (
         <p className="px-4 py-3 text-sm text-muted">The response has no body.</p>
       )}
     </article>
+  );
+}
+
+/** When each API's first and last lines arrived, for an answer sent a line at a time. */
+function LineTimes({ members, named }: { members: Member[]; named: boolean }) {
+  return (
+    <table className="mt-3 w-full text-right text-xs tabular-nums">
+      <thead className="text-muted">
+        <tr>
+          <th scope="col" className="pb-1 text-left font-normal">
+            Milliseconds until
+          </th>
+          <th scope="col" className="pb-1 font-normal">
+            First line
+          </th>
+          <th scope="col" className="pb-1 font-normal">
+            Last line
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {members.map(({ language: { id, name, framework }, reply }) => (
+          <tr key={id}>
+            <th scope="row" className="py-0.5 text-left font-normal">
+              <span className={named ? "flex items-center gap-1.5" : "sr-only"}>
+                <span aria-hidden style={{ color: colour(id) }}>
+                  <FrameworkIcon framework={framework} className="size-3.5" />
+                </span>
+                <span>
+                  {name} <span className="text-muted">{framework}</span>
+                </span>
+              </span>
+            </th>
+            <td>{reply.firstLineMs?.toFixed(1)}</td>
+            <td>{reply.ms.toFixed(1)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function Gap({ left, marked }: GapInReply) {
+  return (
+    <span className="block px-4 text-muted">
+      {left.toLocaleString("en")} more {left === 1 ? "line" : "lines"}
+      {marked > 0 && `, ${marked === left ? "all" : marked.toLocaleString("en")} marked`}
+    </span>
   );
 }
 

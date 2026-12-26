@@ -8,13 +8,14 @@ import { toggleTheme } from "@/lib/theme";
 const pages = [
   { href: "/", label: "Try it" },
   { href: "/benchmarks", label: "Benchmarks" },
+  { href: "/stress", label: "Under stress", short: "Stress" },
 ];
 
 export default function Nav() {
   const pathname = usePathname();
 
   return (
-    <header className="relative z-20 mx-auto flex max-w-[100rem] items-center gap-x-4 px-4 py-5 sm:gap-x-8 sm:px-8">
+    <header className="relative z-20 mx-auto flex max-w-[100rem] items-center gap-x-2 px-4 py-5 sm:gap-x-8 sm:px-8">
       <Link href="/" className="type-data flex items-center gap-2.5 font-semibold" aria-label="API Playground">
         <svg viewBox="0 0 20 18" className="h-4" aria-hidden>
           <path d="M10 0 20 18H0Z" fill="currentColor" />
@@ -22,14 +23,21 @@ export default function Nav() {
         <span className="hidden sm:inline">API Playground</span>
       </Link>
       <nav className="type-data flex gap-1 text-sm">
-        {pages.map(({ href, label }) => (
+        {pages.map(({ href, label, short }) => (
           <Link
             key={href}
             href={href}
             aria-current={pathname === href ? "page" : undefined}
-            className="rounded-md px-3 py-1.5 text-muted hover:text-ink aria-[current=page]:bg-line/60 aria-[current=page]:text-ink"
+            className="rounded-md px-2 py-1.5 whitespace-nowrap text-muted sm:px-3 hover:text-ink aria-[current=page]:bg-line/60 aria-[current=page]:text-ink"
           >
-            {label}
+            {short ? (
+              <>
+                <span className="sm:hidden">{short}</span>
+                <span className="max-sm:hidden">{label}</span>
+              </>
+            ) : (
+              label
+            )}
           </Link>
         ))}
       </nav>

@@ -49,6 +49,28 @@ export const endpoints: Endpoint[] = [
     answers: [{ status: 204, when: "Deleted, with no body" }, signedOut, noBook],
   },
   {
+    label: "Ask a slow service",
+    method: "GET",
+    path: "/wait",
+    answers: [
+      { status: 200, when: "What the slow service said" },
+      signedOut,
+      { status: 502, when: "The slow service did not answer" },
+    ],
+  },
+  {
+    label: "Count primes",
+    method: "GET",
+    path: "/primes",
+    answers: [{ status: 200, when: "How many are below 100,000" }, signedOut],
+  },
+  {
+    label: "Stream books",
+    method: "GET",
+    path: "/stream",
+    answers: [{ status: 200, when: "1,000 books, one at a time" }, signedOut],
+  },
+  {
     label: "Who is signed in",
     method: "GET",
     path: "/me",

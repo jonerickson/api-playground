@@ -1,11 +1,12 @@
 import type { Reply } from "./client";
 
 export type Line = { text: string; mark?: "differs" | "missing" };
+/** Lines of a long answer that are not shown. */
+export type Gap = { left: number; marked: number };
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
-/** False when nothing came back from the API itself: the forwarder says 502, and a failed fetch is 0. */
-export const answered = ({ status }: Reply) => status !== 0 && status !== 502;
+export const answered = ({ status }: Reply) => status !== 0;
 
 export const limited = ({ status }: Reply) => status === 429;
 
@@ -58,11 +59,47 @@ export function compareLines(reply: Reply, common: Reply | null): Line[] {
   const plain = reply.body.split("\n");
   if (!common || agrees(reply, common)) return plain.map((text) => ({ text }));
 
+  if (reply.firstLineMs !== undefined && common.firstLineMs !== undefined) {
+    return compareStreams(plain, common.body.split("\n"));
+  }
   const value = parse(reply.body);
   const expected = parse(common.body);
   if (value === undefined || expected === undefined) return plain.map((text) => ({ text, mark: "differs" }));
   // An error is not a success with parts left out, so only like is searched for gaps.
   return write(value, expected, reply.status === common.status, "", "", "");
+}
+
+/** Matches up two answers that are sent a line at a time, so that one lost line does not shift the rest. */
+function compareStreams(lines: string[], expected: string[]): Line[] {
+  const sent = new Set(lines);
+  const wanted = new Set(expected);
+  const result: Line[] = [];
+  let next = 0;
+  for (const text of lines) {
+    // A line that is wanted later on means that those before it were left out.
+    while (wanted.has(text) && next < expected.length && !sent.has(expected[next])) {
+      result.push({ text: expected[next++], mark: "missing" });
+    }
+    const matches = text === expected[next];
+    result.push({ text, mark: matches ? undefined : "differs" });
+    if (matches || wanted.has(text) || !sent.has(expected[next])) next++;
+  }
+  return [...result, ...expected.slice(next).map((text): Line => ({ text, mark: "missing" }))];
+}
+
+const MARKED = 12;
+
+/** The first few lines, the last, and the first of those that are marked, with the rest counted. */
+export function shorten(lines: Line[]): (Line | Gap)[] {
+  const marked = lines.flatMap(({ mark }, index) => (mark ? [index] : [])).slice(0, MARKED);
+  const shown = [...new Set([0, 1, 2, ...marked, lines.length - 1])]
+    .filter((index) => index >= 0 && index < lines.length)
+    .sort((a, b) => a - b);
+  return shown.flatMap((index, n) => {
+    const left = n === 0 ? [] : lines.slice(shown[n - 1] + 1, index);
+    const gap: Gap = { left: left.length, marked: left.filter(({ mark }) => mark).length };
+    return gap.left > 0 ? [gap, lines[index]] : [lines[index]];
+  });
 }
 
 type Entry = { key: string; prefix: string; value: Json };

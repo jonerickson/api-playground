@@ -10,6 +10,8 @@ config :playground, PlaygroundWeb.Endpoint,
 
 config :playground, rate_limit: String.to_integer(System.get_env("RATE_LIMIT", "100"))
 
+config :playground, upstream_url: System.get_env("UPSTREAM_URL", "http://upstream:3000")
+
 config :joken,
   default_signer: [signer_alg: "HS256", key_octet: System.fetch_env!("JWT_SECRET")]
 

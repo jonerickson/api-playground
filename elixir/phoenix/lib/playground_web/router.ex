@@ -15,6 +15,10 @@ defmodule PlaygroundWeb.Router do
 
     get "/me", SessionController, :show
 
+    get "/wait", WaitController, :show
+    get "/primes", PrimeController, :show
+    get "/stream", StreamController, :show
+
     # Not resources, which would also answer PATCH.
     get "/books", BookController, :index
     post "/books", BookController, :create
@@ -24,7 +28,7 @@ defmodule PlaygroundWeb.Router do
   end
 
   scope "/", PlaygroundWeb do
-    for path <- ["/", "/login", "/me", "/books", "/books/:id"] do
+    for path <- ~w(/ /login /me /wait /primes /stream /books /books/:id) do
       match :*, path, FallbackController, :method_not_allowed
     end
 

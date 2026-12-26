@@ -60,6 +60,37 @@
         "code": "func (h bookHandler) find(c *gin.Context) (book Book, found bool) {\n    id, err := strconv.ParseInt(c.Param(\"id\"), 10, 64)\n    if err == nil {\n        err = h.db.First(&book, \"id = ?\", id).Error\n        if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {\n            panic(err)\n        }\n    }\n    if err != nil {\n        fail(c, http.StatusNotFound, \"The book could not be found.\")\n        return book, false\n    }\n    return book, true\n}"
       }
     ],
+    "Ask a slow service": [
+      {
+        "file": "go/gin/wait.go",
+        "line": 13,
+        "code": "func wait(url string) gin.HandlerFunc {\n    transport := http.DefaultTransport.(*http.Transport).Clone()\n    // Go keeps only two idle connections to a host, so busy moments would open a new one for almost every request.\n    transport.MaxIdleConns = 1024\n    transport.MaxIdleConnsPerHost = 1024\n    client := &http.Client{Transport: transport, Timeout: 5 * time.Second}\n\n    return func(c *gin.Context) {\n        message, err := ask(c.Request.Context(), client, url)\n        if err != nil {\n            fail(c, http.StatusBadGateway, \"The slow service did not answer.\")\n            return\n        }\n        okay(c, http.StatusOK, gin.H{\"message\": message})\n    }\n}"
+      },
+      {
+        "file": "go/gin/wait.go",
+        "line": 30,
+        "code": "func ask(ctx context.Context, client *http.Client, url string) (string, error) {\n    request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)\n    if err != nil {\n        return \"\", err\n    }\n    response, err := client.Do(request)\n    if err != nil {\n        return \"\", err\n    }\n    defer response.Body.Close()\n\n    var answer struct {\n        Message *string `json:\"message\"`\n    }\n    if response.StatusCode != http.StatusOK {\n        return \"\", errors.New(response.Status)\n    }\n    if err := json.UnmarshalRead(response.Body, &answer); err != nil {\n        return \"\", err\n    }\n    if answer.Message == nil {\n        return \"\", errors.New(\"no message\")\n    }\n    return *answer.Message, nil\n}"
+      }
+    ],
+    "Count primes": [
+      {
+        "file": "go/gin/primes.go",
+        "line": 9,
+        "code": "func primes(c *gin.Context) {\n    const below = 100_000\n    okay(c, http.StatusOK, gin.H{\"below\": below, \"count\": countPrimes(below)})\n}"
+      },
+      {
+        "file": "go/gin/primes.go",
+        "line": 14,
+        "code": "func countPrimes(below int) int {\n    marked := make([]bool, below)\n    for i := 2; i*i < below; i++ {\n        if !marked[i] {\n            for j := i * i; j < below; j += i {\n                marked[j] = true\n            }\n        }\n    }\n\n    count := 0\n    for i := 2; i < below; i++ {\n        if !marked[i] {\n            count++\n        }\n    }\n    return count\n}"
+      }
+    ],
+    "Stream books": [
+      {
+        "file": "go/gin/stream.go",
+        "line": 11,
+        "code": "func stream(c *gin.Context) {\n    c.Header(\"Content-Type\", \"application/x-ndjson\")\n\n    var n uint\n    // Gin flushes after every step, and stops if the client goes away.\n    c.Stream(func(w io.Writer) bool {\n        n++\n        line, err := json.Marshal(Book{ID: n, Title: fmt.Sprintf(\"Book %d\", n), Author: fmt.Sprintf(\"Author %d\", n)})\n        must(err)\n        _, err = w.Write(append(line, '\\n'))\n        return err == nil && n < 1000\n    })\n}"
+      }
+    ],
     "Who is signed in": [
       {
         "file": "go/gin/auth.go",
@@ -171,6 +202,37 @@
         "code": "func (Find) Handle(r *web.Request, next web.Next) *web.Response {\n    book, err := model.FromRoute[models.Book](r)\n    if err != nil {\n        return web.Fail(err)\n    }\n\n    return next(r.WithContext(context.WithValue(r, bookKey{}, book)))\n}"
       }
     ],
+    "Ask a slow service": [
+      {
+        "file": "go/laravel/handlers/wait/wait.go",
+        "line": 16,
+        "code": "func Show(r *web.Request) *web.Response {\n    res, err := services.From(r).Upstream.Get(r, \"/\")\n    if err != nil || res.Status != http.StatusOK {\n        return unanswered()\n    }\n    body, err := res.JSON[answer]()\n    if err != nil || body.Message == nil {\n        return unanswered()\n    }\n\n    return envelope.Okay(body)\n}"
+      },
+      {
+        "file": "go/laravel/handlers/wait/wait.go",
+        "line": 29,
+        "code": "func unanswered() *web.Response {\n    return web.Abortf(http.StatusBadGateway, \"The slow service did not answer.\")\n}"
+      }
+    ],
+    "Count primes": [
+      {
+        "file": "go/laravel/handlers/primes/primes.go",
+        "line": 14,
+        "code": "func Show(*web.Request) *web.Response {\n    const below = 100_000\n    return envelope.Okay(answer{Below: below, Count: countPrimes(below)})\n}"
+      },
+      {
+        "file": "go/laravel/handlers/primes/primes.go",
+        "line": 19,
+        "code": "func countPrimes(below int) int {\n    marked := make([]bool, below)\n    for i := 2; i*i < below; i++ {\n        if !marked[i] {\n            for j := i * i; j < below; j += i {\n                marked[j] = true\n            }\n        }\n    }\n\n    count := 0\n    for i := 2; i < below; i++ {\n        if !marked[i] {\n            count++\n        }\n    }\n    return count\n}"
+      }
+    ],
+    "Stream books": [
+      {
+        "file": "go/laravel/handlers/stream/stream.go",
+        "line": 13,
+        "code": "func Show(*web.Request) *web.Response {\n    // Laravel flushes every write, and a write fails once the client goes away.\n    return web.Stream(func(w io.Writer) error {\n        for n := range int64(1000) {\n            line, err := json.Marshal(models.Book{ID: n + 1, Title: fmt.Sprintf(\"Book %d\", n+1), Author: fmt.Sprintf(\"Author %d\", n+1)})\n            if err != nil {\n                return err\n            }\n            if _, err := w.Write(append(line, '\\n')); err != nil {\n                return err\n            }\n        }\n        return nil\n    }).WithHeader(\"Content-Type\", \"application/x-ndjson\")\n}"
+      }
+    ],
     "Who is signed in": [
       {
         "file": "go/laravel/handlers/sessions/sessions.go",
@@ -181,7 +243,7 @@
     "About this API": [
       {
         "file": "go/laravel/routes/api.go",
-        "line": 29,
+        "line": 36,
         "code": "func about(*web.Request) *web.Response {\n    return envelope.Okay(map[string]any{\n        \"message\":   \"Okay\",\n        \"language\":  \"Go\",\n        \"framework\": \"Laravel\",\n        \"packages\":  []string{\"golang-jwt\"},\n    })\n}"
       }
     ]
@@ -267,17 +329,48 @@
         "code": "async function findBook(req, res, next) {\n  const id = /^\\d{1,15}$/.test(req.params.id) ? Number(req.params.id) : 0;\n  // Prisma's Int is 32-bit and throws on anything larger.\n  req.book = id <= 0x7fffffff ? await prisma.books.findUnique({ where: { id } }) : null;\n  if (!req.book) throw new ApiError('The book could not be found.', 404);\n  next();\n}"
       }
     ],
+    "Ask a slow service": [
+      {
+        "file": "javascript/express/routes/work.js",
+        "line": 37,
+        "code": "router.route('/wait')\n  .get(authenticate, async (req, res) => {\n    res.okay({ message: await askSlowService() });\n  })\n  .all(methodNotAllowed);"
+      },
+      {
+        "file": "javascript/express/routes/work.js",
+        "line": 12,
+        "code": "async function askSlowService() {\n  try {\n    const response = await fetch(process.env.UPSTREAM_URL, { redirect: 'error', signal: AbortSignal.timeout(WAIT_MS) });\n    const { message } = await response.json();\n    if (response.status === 200 && typeof message === 'string') return message;\n  } catch {\n    // Every kind of failure gets the same answer.\n  }\n  throw new ApiError('The slow service did not answer.', 502);\n}"
+      }
+    ],
+    "Count primes": [
+      {
+        "file": "javascript/express/routes/work.js",
+        "line": 43,
+        "code": "router.route('/primes')\n  .get(authenticate, (req, res) => {\n    res.okay({ below: PRIMES_BELOW, count: countPrimes(PRIMES_BELOW) });\n  })\n  .all(methodNotAllowed);"
+      },
+      {
+        "file": "javascript/express/routes/work.js",
+        "line": 23,
+        "code": "function countPrimes(below) {\n  const marked = new Uint8Array(below);\n  for (let i = 2; i * i < below; i++) {\n    if (marked[i]) continue;\n    for (let multiple = i * i; multiple < below; multiple += i) marked[multiple] = 1;\n  }\n\n  let count = 0;\n  for (let i = 2; i < below; i++) {\n    if (!marked[i]) count++;\n  }\n  return count;\n}"
+      }
+    ],
+    "Stream books": [
+      {
+        "file": "javascript/express/routes/work.js",
+        "line": 49,
+        "code": "router.route('/stream')\n  .get(authenticate, async (req, res) => {\n    res.type('application/x-ndjson');\n    for (let id = 1; id <= STREAMED_BOOKS && !res.destroyed; id++) {\n      const line = `${JSON.stringify({ id, title: `Book ${id}`, author: `Author ${id}` })}\\n`;\n      // Node joins up writes made in the same turn, so wait until each has gone.\n      await new Promise((resolve) => res.write(line, resolve));\n    }\n    res.end();\n  })\n  .all(methodNotAllowed);"
+      }
+    ],
     "Who is signed in": [
       {
         "file": "javascript/express/app.js",
-        "line": 39,
+        "line": 40,
         "code": "app.route('/me')\n  .get(authenticate, (req, res) => res.okay({ logged_in_as: req.username }))\n  .all(methodNotAllowed);"
       }
     ],
     "About this API": [
       {
         "file": "javascript/express/app.js",
-        "line": 28,
+        "line": 29,
         "code": "app.route('/')\n  .get((req, res) => {\n    res.okay({\n      message: 'Okay',\n      language: 'JavaScript',\n      framework: 'Express',\n      packages: ['Prisma', 'Zod', 'jsonwebtoken', 'express-rate-limit'],\n    });\n  })\n  .all(methodNotAllowed);"
       }
     ]
@@ -363,17 +456,48 @@
         "code": "function findBook(c) {\n  const id = c.req.param('id');\n  const book = /^\\d{1,15}$/.test(id) && db.select().from(books).where(eq(books.id, Number(id))).get();\n  if (!book) throw new ApiError('The book could not be found.', 404);\n  return book;\n}"
       }
     ],
+    "Ask a slow service": [
+      {
+        "file": "javascript/hono/src/work.js",
+        "line": 37,
+        "code": "app.get('/wait', authenticate, async (c) => {\n  return c.json({ status: 'okay', data: { message: await askSlowService() } });\n});"
+      },
+      {
+        "file": "javascript/hono/src/work.js",
+        "line": 10,
+        "code": "async function askSlowService() {\n  try {\n    const response = await fetch(process.env.UPSTREAM_URL, { redirect: 'error', signal: AbortSignal.timeout(WAIT_MS) });\n    const { message } = await response.json();\n    if (response.status === 200 && typeof message === 'string') return message;\n  } catch {\n    // Every kind of failure gets the same answer.\n  }\n  throw new ApiError('The slow service did not answer.', 502);\n}"
+      }
+    ],
+    "Count primes": [
+      {
+        "file": "javascript/hono/src/work.js",
+        "line": 41,
+        "code": "app.get('/primes', authenticate, (c) => {\n  return c.json({ status: 'okay', data: { below: PRIMES_BELOW, count: countPrimes(PRIMES_BELOW) } });\n});"
+      },
+      {
+        "file": "javascript/hono/src/work.js",
+        "line": 21,
+        "code": "function countPrimes(below) {\n  const marked = new Uint8Array(below);\n  for (let i = 2; i * i < below; i++) {\n    if (marked[i]) continue;\n    for (let multiple = i * i; multiple < below; multiple += i) marked[multiple] = 1;\n  }\n\n  let count = 0;\n  for (let i = 2; i < below; i++) {\n    if (!marked[i]) count++;\n  }\n  return count;\n}"
+      }
+    ],
+    "Stream books": [
+      {
+        "file": "javascript/hono/src/work.js",
+        "line": 45,
+        "code": "app.get('/stream', authenticate, (c) => {\n  c.header('Content-Type', 'application/x-ndjson');\n  return stream(c, async (body) => {\n    for (let id = 1; id <= STREAMED_BOOKS && !body.aborted; id++) {\n      await body.writeln(JSON.stringify({ id, title: `Book ${id}`, author: `Author ${id}` }));\n      // Bun joins up lines written in the same turn, so take a new turn for each.\n      await new Promise(setImmediate);\n    }\n  });\n});"
+      }
+    ],
     "Who is signed in": [
       {
         "file": "javascript/hono/src/index.js",
-        "line": 28,
+        "line": 29,
         "code": "app.get('/me', authenticate, (c) => {\n  return c.json({ status: 'okay', data: { logged_in_as: c.get('username') } });\n});"
       }
     ],
     "About this API": [
       {
         "file": "javascript/hono/src/index.js",
-        "line": 16,
+        "line": 17,
         "code": "app.get('/', (c) => {\n  return c.json({\n    status: 'okay',\n    data: {\n      message: 'Okay',\n      language: 'JavaScript',\n      framework: 'Hono',\n      packages: ['Bun', 'Drizzle', 'Zod', 'hono-rate-limiter'],\n    },\n  });\n});"
       }
     ]
@@ -382,94 +506,120 @@
     "List books": [
       {
         "file": "python/flask/app.py",
-        "line": 164,
+        "line": 173,
         "code": "@app.get(\"/books\")\n@jwt_required()\ndef get_books():\n    return okay(books_schema.dump(db.session.scalars(db.select(Book).order_by(Book.id))))"
       }
     ],
     "Read a book": [
       {
         "file": "python/flask/app.py",
-        "line": 170,
+        "line": 179,
         "code": "@app.get(\"/books/<id>\")\n@jwt_required()\ndef get_book_by_id(id):\n    return okay(book_schema.dump(find_book(id)))"
       },
       {
         "file": "python/flask/app.py",
-        "line": 103,
+        "line": 112,
         "code": "def find_book(id):\n    id = int(id) if id.isascii() and id.isdigit() and len(id) < 20 else 0\n    # SQLite cannot hold a larger number, and raises rather than finding nothing.\n    book = db.session.get(Book, id) if id < 2**63 else None\n    if book is None:\n        raise ApiException(\"The book could not be found.\", 404)\n    return book"
       }
     ],
     "Add a book": [
       {
         "file": "python/flask/app.py",
-        "line": 176,
+        "line": 185,
         "code": "@app.post(\"/books\")\n@jwt_required()\ndef create_book():\n    book = Book(**validated())\n    db.session.add(book)\n    db.session.commit()\n\n    return okay(book_schema.dump(book), 201)"
       },
       {
         "file": "python/flask/app.py",
-        "line": 62,
+        "line": 71,
         "code": "class BookSchema(ma.Schema):\n    class Meta:\n        unknown = EXCLUDE\n\n    id = fields.Integer(dump_only=True)\n    title = fields.String(required=True, validate=validate.Length(min=1, max=255))\n    author = fields.String(required=True, validate=validate.Length(min=1, max=255))\n\n    @pre_load\n    def trim(self, data, **kwargs):\n        if not isinstance(data, dict):\n            return {}\n        return {key: value.strip() if isinstance(value, str) else value for key, value in data.items()}"
       },
       {
         "file": "python/flask/app.py",
-        "line": 112,
+        "line": 121,
         "code": "def validated(partial=False):\n    try:\n        return book_schema.load(read_json(), partial=partial)\n    except ValidationError as err:\n        raise ApiException(\"The request validation failed.\", 422, err.messages)"
       },
       {
         "file": "python/flask/app.py",
-        "line": 77,
-        "code": "def read_json():\n    # Forced, because a request without a body has no content type to check.\n    data = request.get_json(force=True)\n    try:\n        # Python also reads NaN, and text that is not valid Unicode, but neither is JSON.\n        json.dumps(data, ensure_ascii=False, allow_nan=False).encode()\n    except ValueError:\n        raise ApiException(\"The request body is not valid JSON.\", 400)\n    return data"
+        "line": 86,
+        "code": "def read_json():\n    try:\n        # Forced, because a request without a body has no content type to check.\n        data = request.get_json(force=True)\n        # Python also reads NaN, and text that is not valid Unicode, but neither is JSON.\n        json.dumps(data, ensure_ascii=False, allow_nan=False).encode()\n    except (ValueError, RecursionError):\n        raise ApiException(\"The request body is not valid JSON.\", 400)\n    return data"
       }
     ],
     "Change a book": [
       {
         "file": "python/flask/app.py",
-        "line": 186,
+        "line": 195,
         "code": "@app.put(\"/books/<id>\")\n@jwt_required()\ndef update_book(id):\n    book = find_book(id)\n    for name, value in validated(partial=True).items():\n        setattr(book, name, value)\n    db.session.commit()\n\n    return okay(book_schema.dump(book))"
       },
       {
         "file": "python/flask/app.py",
-        "line": 62,
+        "line": 71,
         "code": "class BookSchema(ma.Schema):\n    class Meta:\n        unknown = EXCLUDE\n\n    id = fields.Integer(dump_only=True)\n    title = fields.String(required=True, validate=validate.Length(min=1, max=255))\n    author = fields.String(required=True, validate=validate.Length(min=1, max=255))\n\n    @pre_load\n    def trim(self, data, **kwargs):\n        if not isinstance(data, dict):\n            return {}\n        return {key: value.strip() if isinstance(value, str) else value for key, value in data.items()}"
       },
       {
         "file": "python/flask/app.py",
-        "line": 112,
+        "line": 121,
         "code": "def validated(partial=False):\n    try:\n        return book_schema.load(read_json(), partial=partial)\n    except ValidationError as err:\n        raise ApiException(\"The request validation failed.\", 422, err.messages)"
       },
       {
         "file": "python/flask/app.py",
-        "line": 77,
-        "code": "def read_json():\n    # Forced, because a request without a body has no content type to check.\n    data = request.get_json(force=True)\n    try:\n        # Python also reads NaN, and text that is not valid Unicode, but neither is JSON.\n        json.dumps(data, ensure_ascii=False, allow_nan=False).encode()\n    except ValueError:\n        raise ApiException(\"The request body is not valid JSON.\", 400)\n    return data"
+        "line": 86,
+        "code": "def read_json():\n    try:\n        # Forced, because a request without a body has no content type to check.\n        data = request.get_json(force=True)\n        # Python also reads NaN, and text that is not valid Unicode, but neither is JSON.\n        json.dumps(data, ensure_ascii=False, allow_nan=False).encode()\n    except (ValueError, RecursionError):\n        raise ApiException(\"The request body is not valid JSON.\", 400)\n    return data"
       },
       {
         "file": "python/flask/app.py",
-        "line": 103,
+        "line": 112,
         "code": "def find_book(id):\n    id = int(id) if id.isascii() and id.isdigit() and len(id) < 20 else 0\n    # SQLite cannot hold a larger number, and raises rather than finding nothing.\n    book = db.session.get(Book, id) if id < 2**63 else None\n    if book is None:\n        raise ApiException(\"The book could not be found.\", 404)\n    return book"
       }
     ],
     "Delete a book": [
       {
         "file": "python/flask/app.py",
-        "line": 197,
+        "line": 206,
         "code": "@app.delete(\"/books/<id>\")\n@jwt_required()\ndef delete_book(id):\n    db.session.delete(find_book(id))\n    db.session.commit()\n\n    return \"\", 204"
       },
       {
         "file": "python/flask/app.py",
-        "line": 103,
+        "line": 112,
         "code": "def find_book(id):\n    id = int(id) if id.isascii() and id.isdigit() and len(id) < 20 else 0\n    # SQLite cannot hold a larger number, and raises rather than finding nothing.\n    book = db.session.get(Book, id) if id < 2**63 else None\n    if book is None:\n        raise ApiException(\"The book could not be found.\", 404)\n    return book"
+      }
+    ],
+    "Ask a slow service": [
+      {
+        "file": "python/flask/app.py",
+        "line": 215,
+        "code": "@app.get(\"/wait\")\n@jwt_required()\ndef wait():\n    try:\n        response = upstream.get(UPSTREAM_URL, timeout=5, allow_redirects=False)\n        body = response.json() if response.status_code == 200 else None\n    except requests.RequestException:\n        body = None\n\n    message = body.get(\"message\") if isinstance(body, dict) else None\n    if not isinstance(message, str):\n        raise ApiException(\"The slow service did not answer.\", 502)\n    return okay({\"message\": message})"
+      }
+    ],
+    "Count primes": [
+      {
+        "file": "python/flask/app.py",
+        "line": 230,
+        "code": "@app.get(\"/primes\")\n@jwt_required()\ndef count_primes():\n    marked = [False] * PRIMES_BELOW\n    i = 2\n    while i * i < PRIMES_BELOW:\n        if not marked[i]:\n            for multiple in range(i * i, PRIMES_BELOW, i):\n                marked[multiple] = True\n        i += 1\n\n    count = 0\n    for number in range(2, PRIMES_BELOW):\n        if not marked[number]:\n            count += 1\n\n    return okay({\"below\": PRIMES_BELOW, \"count\": count})"
+      }
+    ],
+    "Stream books": [
+      {
+        "file": "python/flask/app.py",
+        "line": 255,
+        "code": "@app.get(\"/stream\")\n@jwt_required()\ndef stream_books():\n    return app.response_class(book_lines(), mimetype=\"application/x-ndjson\")"
+      },
+      {
+        "file": "python/flask/app.py",
+        "line": 249,
+        "code": "def book_lines():\n    for number in range(1, 1001):\n        book = {\"id\": number, \"title\": f\"Book {number}\", \"author\": f\"Author {number}\"}\n        yield json.dumps(book, separators=(\",\", \":\")) + \"\\n\""
       }
     ],
     "Who is signed in": [
       {
         "file": "python/flask/app.py",
-        "line": 158,
+        "line": 167,
         "code": "@app.get(\"/me\")\n@jwt_required()\ndef me():\n    return okay({\"logged_in_as\": get_jwt_identity()})"
       }
     ],
     "About this API": [
       {
         "file": "python/flask/app.py",
-        "line": 135,
+        "line": 144,
         "code": "@app.get(\"/\")\ndef index():\n    return okay({\n        \"message\": \"Okay\",\n        \"language\": \"Python\",\n        \"framework\": \"Flask\",\n        \"packages\": [\"Flask-JWT-Extended\", \"Flask-SQLAlchemy\", \"Flask-Marshmallow\", \"Flask-Limiter\"],\n    })"
       }
     ]
@@ -478,94 +628,125 @@
     "List books": [
       {
         "file": "python/fastapi/app.py",
-        "line": 198,
+        "line": 211,
         "code": "@books.api_route(\"\", methods=READ, response_model=Okay[list[BookOut]])\ndef get_books():\n    with Session(engine) as session:\n        return {\"data\": session.scalars(select(Book).order_by(Book.id)).all()}"
       }
     ],
     "Read a book": [
       {
         "file": "python/fastapi/app.py",
-        "line": 204,
+        "line": 217,
         "code": "@books.api_route(\"/{id}\", methods=READ, response_model=Okay[BookOut])\ndef get_book(id: str):\n    with Session(engine) as session:\n        return {\"data\": find_book(session, id)}"
       },
       {
         "file": "python/fastapi/app.py",
-        "line": 141,
+        "line": 154,
         "code": "def find_book(session: Session, id: str):\n    number = int(id) if id.isascii() and id.isdigit() and len(id) < 20 else 0\n    # SQLite cannot hold a larger number, and raises rather than finding nothing.\n    book = session.get(Book, number) if number < 2**63 else None\n    if book is None:\n        raise ApiError(\"The book could not be found.\", 404)\n    return book"
       }
     ],
     "Add a book": [
       {
         "file": "python/fastapi/app.py",
-        "line": 210,
+        "line": 223,
         "code": "@books.post(\"\", status_code=201, response_model=Okay[BookOut])\ndef create_book(body: Body):\n    book = Book(**validated(NewBook, body))\n    with Session(engine) as session:\n        session.add(book)\n        session.commit()\n        session.refresh(book)\n\n    return {\"data\": book}"
       },
       {
         "file": "python/fastapi/app.py",
-        "line": 53,
+        "line": 58,
         "code": "Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]"
       },
       {
         "file": "python/fastapi/app.py",
-        "line": 56,
+        "line": 61,
         "code": "class NewBook(BaseModel):\n    title: Text\n    author: Text"
       },
       {
         "file": "python/fastapi/app.py",
-        "line": 150,
+        "line": 163,
         "code": "def validated(model: type[BaseModel], body: bytes):\n    try:\n        data = from_json(body, allow_inf_nan=False)\n    except ValueError:\n        raise ApiError(\"The request body is not valid JSON.\", 400)\n\n    try:\n        return model.model_validate(data if isinstance(data, dict) else {}).model_dump(exclude_unset=True)\n    except ValidationError as err:\n        details = {}\n        for error in err.errors():\n            details.setdefault(error[\"loc\"][0], []).append(error[\"msg\"])\n        raise ApiError(\"The request validation failed.\", 422, details)"
       }
     ],
     "Change a book": [
       {
         "file": "python/fastapi/app.py",
-        "line": 221,
+        "line": 234,
         "code": "@books.put(\"/{id}\", response_model=Okay[BookOut])\ndef update_book(id: str, body: Body):\n    with Session(engine) as session:\n        book = find_book(session, id)\n        for name, value in validated(BookChanges, body).items():\n            setattr(book, name, value)\n        session.commit()\n        session.refresh(book)\n\n    return {\"data\": book}"
       },
       {
         "file": "python/fastapi/app.py",
-        "line": 53,
+        "line": 58,
         "code": "Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]"
       },
       {
         "file": "python/fastapi/app.py",
-        "line": 61,
+        "line": 66,
         "code": "class BookChanges(BaseModel):\n    title: Text = \"\"\n    author: Text = \"\""
       },
       {
         "file": "python/fastapi/app.py",
-        "line": 150,
+        "line": 163,
         "code": "def validated(model: type[BaseModel], body: bytes):\n    try:\n        data = from_json(body, allow_inf_nan=False)\n    except ValueError:\n        raise ApiError(\"The request body is not valid JSON.\", 400)\n\n    try:\n        return model.model_validate(data if isinstance(data, dict) else {}).model_dump(exclude_unset=True)\n    except ValidationError as err:\n        details = {}\n        for error in err.errors():\n            details.setdefault(error[\"loc\"][0], []).append(error[\"msg\"])\n        raise ApiError(\"The request validation failed.\", 422, details)"
       },
       {
         "file": "python/fastapi/app.py",
-        "line": 141,
+        "line": 154,
         "code": "def find_book(session: Session, id: str):\n    number = int(id) if id.isascii() and id.isdigit() and len(id) < 20 else 0\n    # SQLite cannot hold a larger number, and raises rather than finding nothing.\n    book = session.get(Book, number) if number < 2**63 else None\n    if book is None:\n        raise ApiError(\"The book could not be found.\", 404)\n    return book"
       }
     ],
     "Delete a book": [
       {
         "file": "python/fastapi/app.py",
-        "line": 233,
+        "line": 246,
         "code": "@books.delete(\"/{id}\", status_code=204, response_class=Response)\ndef delete_book(id: str):\n    with Session(engine) as session:\n        session.delete(find_book(session, id))\n        session.commit()"
       },
       {
         "file": "python/fastapi/app.py",
-        "line": 141,
+        "line": 154,
         "code": "def find_book(session: Session, id: str):\n    number = int(id) if id.isascii() and id.isdigit() and len(id) < 20 else 0\n    # SQLite cannot hold a larger number, and raises rather than finding nothing.\n    book = session.get(Book, number) if number < 2**63 else None\n    if book is None:\n        raise ApiError(\"The book could not be found.\", 404)\n    return book"
+      }
+    ],
+    "Ask a slow service": [
+      {
+        "file": "python/fastapi/app.py",
+        "line": 256,
+        "code": "@app.api_route(\"/wait\", methods=READ)\nasync def wait(request: Request, username: Username):\n    try:\n        async with request.state.upstream.get(UPSTREAM_URL, allow_redirects=False) as response:\n            body = await response.json(content_type=None) if response.status == 200 else None\n    except (aiohttp.ClientError, TimeoutError, ValueError):\n        body = None\n\n    message = body.get(\"message\") if isinstance(body, dict) else None\n    if not isinstance(message, str):\n        raise ApiError(\"The slow service did not answer.\", 502)\n    return {\"status\": \"okay\", \"data\": {\"message\": message}}"
+      },
+      {
+        "file": "python/fastapi/app.py",
+        "line": 97,
+        "code": "@asynccontextmanager\nasync def lifespan(app):\n    # Shared, so that requests reuse its connections. Its usual cap of 100 would leave callers queueing for one.\n    connector = aiohttp.TCPConnector(limit=0)\n    async with aiohttp.ClientSession(connector=connector, timeout=aiohttp.ClientTimeout(total=5)) as upstream:\n        yield {\"upstream\": upstream}"
+      }
+    ],
+    "Count primes": [
+      {
+        "file": "python/fastapi/app.py",
+        "line": 270,
+        "code": "# Not async, so that it runs in a thread and the event loop can go on answering others.\n@app.api_route(\"/primes\", methods=READ)\ndef count_primes(username: Username):\n    marked = [False] * PRIMES_BELOW\n    i = 2\n    while i * i < PRIMES_BELOW:\n        if not marked[i]:\n            for multiple in range(i * i, PRIMES_BELOW, i):\n                marked[multiple] = True\n        i += 1\n\n    count = 0\n    for number in range(2, PRIMES_BELOW):\n        if not marked[number]:\n            count += 1\n\n    return {\"status\": \"okay\", \"data\": {\"below\": PRIMES_BELOW, \"count\": count}}"
+      }
+    ],
+    "Stream books": [
+      {
+        "file": "python/fastapi/app.py",
+        "line": 293,
+        "code": "@app.api_route(\"/stream\", methods=READ, response_class=NdjsonResponse)\nasync def stream_books(username: Username):\n    for number in range(1, 1001):\n        book = {\"id\": number, \"title\": f\"Book {number}\", \"author\": f\"Author {number}\"}\n        yield json.dumps(book, separators=(\",\", \":\")) + \"\\n\""
+      },
+      {
+        "file": "python/fastapi/app.py",
+        "line": 289,
+        "code": "class NdjsonResponse(StreamingResponse):\n    media_type = \"application/x-ndjson\""
       }
     ],
     "Who is signed in": [
       {
         "file": "python/fastapi/app.py",
-        "line": 188,
+        "line": 201,
         "code": "@app.api_route(\"/me\", methods=READ)\ndef me(username: Username):\n    return {\"status\": \"okay\", \"data\": {\"logged_in_as\": username}}"
       }
     ],
     "About this API": [
       {
         "file": "python/fastapi/app.py",
-        "line": 165,
+        "line": 178,
         "code": "@app.api_route(\"/\", methods=READ)\ndef index():\n    return {\"status\": \"okay\", \"data\": {\n        \"message\": \"Okay\",\n        \"language\": \"Python\",\n        \"framework\": \"FastAPI\",\n        \"packages\": [\"SQLAlchemy\", \"Pydantic\", \"PyJWT\", \"limits\"],\n    }}"
       }
     ]
@@ -616,6 +797,37 @@
         "code": "public function destroy(Book $book)\n{\n    $book->delete();\n\n    return response()->noContent();\n}"
       }
     ],
+    "Ask a slow service": [
+      {
+        "file": "php/laravel/app/Http/Controllers/WaitController.php",
+        "line": 10,
+        "code": "public function __invoke()\n{\n    return response()->json(['message' => $this->ask()]);\n}"
+      },
+      {
+        "file": "php/laravel/app/Http/Controllers/WaitController.php",
+        "line": 15,
+        "code": "private function ask(): string\n{\n    try {\n        $response = Http::timeout(5)->get(config('app.upstream_url'));\n        $message = $response->ok() ? $response->json('message') : null;\n    } catch (ConnectionException) {\n        $message = null;\n    }\n\n    abort_unless(is_string($message), 502, 'The slow service did not answer.');\n\n    return $message;\n}"
+      }
+    ],
+    "Count primes": [
+      {
+        "file": "php/laravel/app/Http/Controllers/PrimeController.php",
+        "line": 9,
+        "code": "public function __invoke()\n{\n    return response()->json(['below' => self::BELOW, 'count' => $this->count()]);\n}"
+      },
+      {
+        "file": "php/laravel/app/Http/Controllers/PrimeController.php",
+        "line": 14,
+        "code": "private function count(): int\n{\n    $marked = array_fill(0, self::BELOW, false);\n\n    for ($i = 2; $i * $i < self::BELOW; $i++) {\n        if (! $marked[$i]) {\n            for ($multiple = $i * $i; $multiple < self::BELOW; $multiple += $i) {\n                $marked[$multiple] = true;\n            }\n        }\n    }\n\n    $count = 0;\n    for ($i = 2; $i < self::BELOW; $i++) {\n        if (! $marked[$i]) {\n            $count++;\n        }\n    }\n\n    return $count;\n}"
+      }
+    ],
+    "Stream books": [
+      {
+        "file": "php/laravel/app/Http/Controllers/StreamController.php",
+        "line": 7,
+        "code": "public function __invoke()\n{\n    // Laravel flushes after each yield, and tells nginx not to hold the answer back.\n    return response()->stream(function () {\n        for ($n = 1; $n <= 1000; $n++) {\n            yield json_encode(['id' => $n, 'title' => \"Book {$n}\", 'author' => \"Author {$n}\"]).\"\\n\";\n        }\n    }, headers: ['Content-Type' => 'application/x-ndjson']);\n}"
+      }
+    ],
     "Who is signed in": [
       {
         "file": "php/laravel/app/Http/Controllers/AuthController.php",
@@ -626,7 +838,7 @@
     "About this API": [
       {
         "file": "php/laravel/routes/api.php",
-        "line": 8,
+        "line": 11,
         "code": "Route::get('/', fn () => response()->json([\n    'message' => 'Okay',\n    'language' => 'PHP',\n    'framework' => 'Laravel',\n    'packages' => ['Eloquent', 'php-jwt'],\n]));"
       }
     ]
@@ -753,6 +965,37 @@
         "code": "pub async fn destroy(book: Book) -> laravel::Result<StatusCode> {\n    book.delete().await?;\n\n    Ok(StatusCode::NO_CONTENT)\n}"
       }
     ],
+    "Ask a slow service": [
+      {
+        "file": "rust/laravel/src/http/handlers/wait.rs",
+        "line": 14,
+        "code": "pub async fn show(api: Section<Api>) -> laravel::Result<Json<Okay<Answer>>> {\n    let Some(answer) = ask(&api.upstream_url).await else {\n        laravel::abort!(502, \"The slow service did not answer.\");\n    };\n\n    Ok(okay(answer))\n}"
+      },
+      {
+        "file": "rust/laravel/src/http/handlers/wait.rs",
+        "line": 22,
+        "code": "async fn ask(url: &str) -> Option<Answer> {\n    let response = client::get(url).timeout(5.seconds()).await.ok()?;\n\n    (response.status() == 200).then(|| response.json().ok())?\n}"
+      }
+    ],
+    "Count primes": [
+      {
+        "file": "rust/laravel/src/http/handlers/primes.rs",
+        "line": 14,
+        "code": "pub async fn show() -> Json<Okay<Primes>> {\n    okay(Primes {\n        below: BELOW,\n        count: count(),\n    })\n}"
+      },
+      {
+        "file": "rust/laravel/src/http/handlers/primes.rs",
+        "line": 21,
+        "code": "fn count() -> usize {\n    let mut marked = vec![false; BELOW];\n\n    let mut i = 2;\n    while i * i < BELOW {\n        if !marked[i] {\n            let mut multiple = i * i;\n            while multiple < BELOW {\n                marked[multiple] = true;\n                multiple += i;\n            }\n        }\n        i += 1;\n    }\n\n    let mut count = 0;\n    for i in 2..BELOW {\n        if !marked[i] {\n            count += 1;\n        }\n    }\n\n    count\n}"
+      }
+    ],
+    "Stream books": [
+      {
+        "file": "rust/laravel/src/http/handlers/stream.rs",
+        "line": 12,
+        "code": "pub async fn show() -> Streamed {\n    Streamed::new(stream! {\n        for n in 1..=1000 {\n            let book = Line { id: n, title: format!(\"Book {n}\"), author: format!(\"Author {n}\") };\n            yield serde_json::to_string(&book).expect(\"a book is always valid JSON\") + \"\\n\";\n            // The server flushes when it finds nothing more to send, so this sends each book on its own.\n            tokio::task::yield_now().await;\n        }\n    })\n    .content_type(\"application/x-ndjson\")\n}"
+      }
+    ],
     "Who is signed in": [
       {
         "file": "rust/laravel/src/http/handlers/sessions.rs",
@@ -763,7 +1006,7 @@
     "About this API": [
       {
         "file": "rust/laravel/src/routes/api.rs",
-        "line": 22,
+        "line": 25,
         "code": "async fn about() -> Json<Okay<Value>> {\n    okay(json!({\n        \"message\": \"Okay\",\n        \"language\": \"Rust\",\n        \"framework\": \"Laravel\",\n        \"packages\": [\"jsonwebtoken\"],\n    }))\n}"
       }
     ]
@@ -849,6 +1092,27 @@
         "code": "private Book find(long id) {\n    return books.findById(id).orElseThrow(BookNotFound::new);\n}"
       }
     ],
+    "Ask a slow service": [
+      {
+        "file": "java/spring/src/main/java/playground/WorkController.java",
+        "line": 32,
+        "code": "@GetMapping(\"/wait\")\nEnvelope ask() {\n    ResponseEntity<JsonNode> answer;\n    try {\n        answer = upstream.get().retrieve().toEntity(JsonNode.class);\n    } catch (RestClientException e) {\n        throw new NoAnswer();\n    }\n    JsonNode body = answer.getBody();\n    if (answer.getStatusCode() != HttpStatus.OK || body == null || !body.path(\"message\").isString()) {\n        throw new NoAnswer();\n    }\n    return Envelope.okay(Map.of(\"message\", body.path(\"message\").stringValue()));\n}"
+      }
+    ],
+    "Count primes": [
+      {
+        "file": "java/spring/src/main/java/playground/WorkController.java",
+        "line": 47,
+        "code": "@GetMapping(\"/primes\")\nEnvelope primes() {\n    boolean[] marked = new boolean[BELOW];\n    for (int i = 2; i * i < BELOW; i++) {\n        if (!marked[i]) {\n            for (int j = i * i; j < BELOW; j += i) marked[j] = true;\n        }\n    }\n    int count = 0;\n    for (int i = 2; i < BELOW; i++) {\n        if (!marked[i]) count++;\n    }\n    return Envelope.okay(new Primes(BELOW, count));\n}"
+      }
+    ],
+    "Stream books": [
+      {
+        "file": "java/spring/src/main/java/playground/WorkController.java",
+        "line": 62,
+        "code": "@GetMapping(\"/stream\")\nResponseEntity<StreamingResponseBody> stream(HttpServletResponse response) {\n    return ResponseEntity.ok().contentType(MediaType.APPLICATION_NDJSON).body(output -> {\n        for (int n = 1; n <= STREAMED; n++) {\n            String line = json.writeValueAsString(new Line(n, \"Book \" + n, \"Author \" + n)) + \"\\n\";\n            output.write(line.getBytes(StandardCharsets.UTF_8));\n            // Not output.flush(), which Spring ignores.\n            response.flushBuffer();\n        }\n    });\n}"
+      }
+    ],
     "Who is signed in": [
       {
         "file": "java/spring/src/main/java/playground/SessionController.java",
@@ -925,6 +1189,27 @@
         "code": "private static async Task<Book?> Find(string id, Database db) =>\n    long.TryParse(id, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)\n        ? await db.Books.FindAsync(number)\n        : null;"
       }
     ],
+    "Ask a slow service": [
+      {
+        "file": "csharp/aspnet/Work.cs",
+        "line": 27,
+        "code": "private static async Task<IResult> Wait(IHttpClientFactory clients, CancellationToken aborted)\n{\n    try\n    {\n        using var answer = await clients.CreateClient(nameof(Wait)).GetAsync(\"\", aborted);\n        if (answer.StatusCode == HttpStatusCode.OK)\n        {\n            var body = await answer.Content.ReadFromJsonAsync<JsonElement>(aborted);\n            if (body.ValueKind == JsonValueKind.Object\n                && body.TryGetProperty(\"message\", out var message)\n                && message.ValueKind == JsonValueKind.String)\n            {\n                return Envelope.Okay(new { message = message.GetString() });\n            }\n        }\n    }\n    // Taking too long cancels the request.\n    catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException or JsonException)\n    {\n    }\n\n    return Envelope.Error(StatusCodes.Status502BadGateway, \"The slow service did not answer.\");\n}"
+      }
+    ],
+    "Count primes": [
+      {
+        "file": "csharp/aspnet/Work.cs",
+        "line": 51,
+        "code": "private static IResult Primes()\n{\n    var marked = new bool[Below];\n    for (var i = 2; i * i < Below; i++)\n    {\n        if (!marked[i])\n        {\n            for (var j = i * i; j < Below; j += i) marked[j] = true;\n        }\n    }\n\n    var count = 0;\n    for (var i = 2; i < Below; i++)\n    {\n        if (!marked[i]) count++;\n    }\n\n    return Envelope.Okay(new { below = Below, count });\n}"
+      }
+    ],
+    "Stream books": [
+      {
+        "file": "csharp/aspnet/Work.cs",
+        "line": 71,
+        "code": "private static IResult Stream(CancellationToken aborted) => Results.Stream(async output =>\n{\n    // Writing to a client that has left does not fail, so this checks.\n    for (var n = 1; n <= Streamed && !aborted.IsCancellationRequested; n++)\n    {\n        var book = new Book { Id = n, Title = $\"Book {n}\", Author = $\"Author {n}\" };\n        await output.WriteAsync(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(book, JsonSerializerOptions.Web) + \"\\n\"));\n        await output.FlushAsync();\n        // The server sends in the background, so this lets it send each book before the next is written.\n        await Task.Yield();\n    }\n}, \"application/x-ndjson\");"
+      }
+    ],
     "Who is signed in": [
       {
         "file": "csharp/aspnet/Sessions.cs",
@@ -935,7 +1220,7 @@
     "About this API": [
       {
         "file": "csharp/aspnet/Program.cs",
-        "line": 68,
+        "line": 70,
         "code": "app.MapRead(\"/\", () => Envelope.Okay(new\n{\n    message = \"Okay\",\n    language = \"C#\",\n    framework = \"ASP.NET Core\",\n    packages = new[] { \"Entity Framework Core\", \"JwtBearer\" },\n}));"
       }
     ]
@@ -1009,6 +1294,37 @@
         "file": "ruby/rails/app/controllers/books_controller.rb",
         "line": 29,
         "code": "def find_book\n  id = params[:id]\n  @book = Book.find_by(id:) if id.match?(/\\A\\d+\\z/)\n  raise ApiError.new(\"The book could not be found.\", 404) unless @book\nend"
+      }
+    ],
+    "Ask a slow service": [
+      {
+        "file": "ruby/rails/app/controllers/waits_controller.rb",
+        "line": 8,
+        "code": "def show\n  okay({ message: ask_slow_service })\nend"
+      },
+      {
+        "file": "ruby/rails/app/controllers/waits_controller.rb",
+        "line": 14,
+        "code": "def ask_slow_service\n  options = { use_ssl: SLOW_SERVICE.scheme == \"https\", open_timeout: 5, read_timeout: 5, max_retries: 0 }\n  response = Net::HTTP.start(SLOW_SERVICE.host, SLOW_SERVICE.port, options) { |http| http.get(SLOW_SERVICE.request_uri) }\n  raise \"Answered #{response.code}\" unless response.code == \"200\"\n\n  JSON.parse(response.body, symbolize_names: true) => { message: String => message }\n  message"
+      }
+    ],
+    "Count primes": [
+      {
+        "file": "ruby/rails/app/controllers/primes_controller.rb",
+        "line": 6,
+        "code": "def show\n  okay({ below: BELOW, count: count_primes(BELOW) })\nend"
+      },
+      {
+        "file": "ruby/rails/app/controllers/primes_controller.rb",
+        "line": 12,
+        "code": "def count_primes(below)\n  marked = Array.new(below, false)\n  i = 2\n  while i * i < below\n    (i * i).step(below - 1, i) { |multiple| marked[multiple] = true } unless marked[i]\n    i += 1\n  end\n\n  count = 0\n  (2...below).each { |number| count += 1 unless marked[number] }\n  count\nend"
+      }
+    ],
+    "Stream books": [
+      {
+        "file": "ruby/rails/app/controllers/streams_controller.rb",
+        "line": 4,
+        "code": "def show\n  response.content_type = \"application/x-ndjson\"\n  self.response_body = Enumerator.new do |lines|\n    # Puma has Linux gather small writes into larger ones, which would hold lines back.\n    request.env[\"puma.socket\"].setsockopt(:TCP, :CORK, false)\n\n    1.upto(1000) do |n|\n      lines << \"#{{ id: n, title: \"Book #{n}\", author: \"Author #{n}\" }.to_json}\\n\"\n    end\n  end\nend"
       }
     ],
     "Who is signed in": [
@@ -1115,6 +1431,47 @@
         "file": "elixir/phoenix/lib/playground/books.ex",
         "line": 22,
         "code": "def delete(book), do: Repo.delete(book)"
+      }
+    ],
+    "Ask a slow service": [
+      {
+        "file": "elixir/phoenix/lib/playground_web/controllers/wait_controller.ex",
+        "line": 8,
+        "code": "def show(conn, _params) do\n  with {:ok, message} <- SlowService.ask() do\n    okay(conn, %{message: message})\n  end\nend"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground/slow_service.ex",
+        "line": 4,
+        "code": "def ask do\n  options = [\n    finch: [name: Playground.Finch],\n    receive_timeout: @timeout,\n    request_timeout: @timeout,\n    redirect: false,\n    retry: false\n  ]\n\n  case Req.get(Application.fetch_env!(:playground, :upstream_url), options) do\n    {:ok, %{status: 200, body: %{\"message\" => message}}} when is_binary(message) ->\n      {:ok, message}\n\n    _ ->\n      {:error, :no_answer}\n  end\nend"
+      }
+    ],
+    "Count primes": [
+      {
+        "file": "elixir/phoenix/lib/playground_web/controllers/prime_controller.ex",
+        "line": 8,
+        "code": "def show(conn, _params) do\n  okay(conn, %{below: @below, count: Primes.count(@below)})\nend"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground/primes.ex",
+        "line": 2,
+        "code": "def count(below) do\n  marked = below |> :array.new(default: false) |> mark(2, below)\n\n  Enum.reduce(2..(below - 1), 0, fn number, count ->\n    if :array.get(number, marked), do: count, else: count + 1\n  end)\nend"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground/primes.ex",
+        "line": 10,
+        "code": "defp mark(marked, i, below) when i * i >= below, do: marked"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground/primes.ex",
+        "line": 12,
+        "code": "defp mark(marked, i, below) do\n  if :array.get(i, marked) do\n    mark(marked, i + 1, below)\n  else\n    (i * i)..(below - 1)//i\n    |> Enum.reduce(marked, fn multiple, marked -> :array.set(multiple, true, marked) end)\n    |> mark(i + 1, below)\n  end\nend"
+      }
+    ],
+    "Stream books": [
+      {
+        "file": "elixir/phoenix/lib/playground_web/controllers/stream_controller.ex",
+        "line": 6,
+        "code": "def show(conn, _params) do\n  conn =\n    conn\n    |> put_resp_content_type(\"application/x-ndjson\")\n    # Stops Bandit compressing it, which would hold lines back.\n    |> put_resp_header(\"cache-control\", \"no-transform\")\n    |> send_chunked(200)\n\n  Enum.reduce_while(1..1000, conn, fn n, conn ->\n    book = %Book{id: n, title: \"Book #{n}\", author: \"Author #{n}\"}\n\n    case chunk(conn, [Jason.encode!(book), \"\\n\"]) do\n      {:ok, conn} -> {:cont, conn}\n      {:error, _reason} -> {:halt, conn}\n    end\n  end)\nend"
       }
     ],
     "Who is signed in": [

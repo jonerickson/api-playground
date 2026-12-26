@@ -32,7 +32,7 @@ class SecurityConfig {
         AuthenticationEntryPoint unauthenticated = (request, response, exception) ->
                 Envelope.sendError(response, HttpStatus.UNAUTHORIZED, "Unauthenticated.");
 
-        return http.securityMatcher("/me", "/books", "/books/{id}")
+        return http.securityMatcher("/me", "/books", "/books/{id}", "/wait", "/primes", "/stream")
                 .authorizeHttpRequests(requests -> requests.anyRequest().authenticated())
                 .oauth2ResourceServer(server -> server.jwt(jwt -> {}).authenticationEntryPoint(unauthenticated))
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(unauthenticated))

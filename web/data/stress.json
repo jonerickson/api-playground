@@ -1,0 +1,561 @@
+{
+  "measuredAt": "2026-12-26T03:41:05.790Z",
+  "cases": [
+    {
+      "id": "broken-json",
+      "name": "Broken JSON",
+      "description": "A book whose JSON stops halfway should get a 400 that says so."
+    },
+    {
+      "id": "wrong-type",
+      "name": "Wrong content type",
+      "description": "A book sent as plain text should get a 415."
+    },
+    {
+      "id": "altered-token",
+      "name": "Altered token",
+      "description": "A token changed to name someone else, with its old signature, should get a 401."
+    },
+    {
+      "id": "large-body",
+      "name": "Huge request",
+      "description": "A book with a 20 MB title should be refused, and leave the API working."
+    },
+    {
+      "id": "deep-json",
+      "name": "Deep JSON",
+      "description": "A title of lists inside lists, 100,000 deep, should be refused, and leave the API working."
+    },
+    {
+      "id": "slow-clients",
+      "name": "Stalled clients",
+      "description": "While 500 clients each send half a request and stop, another client should still be answered within a second."
+    },
+    {
+      "id": "hang-ups",
+      "name": "Clients that hang up",
+      "description": "After 200 clients hang up partway through a stream and 200 through a wait, five times over, memory and connections should not keep growing."
+    },
+    {
+      "id": "upstream-down",
+      "name": "Slow service gone",
+      "description": "With the slow service stopped, asking for it should get a 502, and other requests should work as usual."
+    },
+    {
+      "id": "stop",
+      "name": "Told to stop",
+      "description": "Told to stop with 20 requests under way, an API should finish them and then exit, before Docker kills it after 10 seconds."
+    },
+    {
+      "id": "kill",
+      "name": "Killed while saving",
+      "description": "Killed without warning while saving books, then started again, an API should still have every book it said it saved."
+    }
+  ],
+  "results": {
+    "csharp-aspnet": {
+      "broken-json": {
+        "outcome": "coped",
+        "note": "400 in 45 ms"
+      },
+      "wrong-type": {
+        "outcome": "coped",
+        "note": "415 in 3 ms"
+      },
+      "altered-token": {
+        "outcome": "coped",
+        "note": "401 in 17 ms"
+      },
+      "large-body": {
+        "outcome": "coped",
+        "note": "422 in 297 ms"
+      },
+      "deep-json": {
+        "outcome": "coped",
+        "note": "400 in 33 ms"
+      },
+      "slow-clients": {
+        "outcome": "coped",
+        "note": "answered in 123 ms at worst"
+      },
+      "hang-ups": {
+        "outcome": "coped",
+        "note": "memory went from 79 to 75 MB, open connections from 0 to 0"
+      },
+      "upstream-down": {
+        "outcome": "coped",
+        "note": "502 in 88 ms, others 200 in 178 ms"
+      },
+      "stop": {
+        "outcome": "coped",
+        "note": "finished 20 of 20, exited in 747 ms"
+      },
+      "kill": {
+        "outcome": "coped",
+        "note": "kept all 1,032 books"
+      }
+    },
+    "elixir-phoenix": {
+      "broken-json": {
+        "outcome": "coped",
+        "note": "400 in 2 ms"
+      },
+      "wrong-type": {
+        "outcome": "coped",
+        "note": "415 in 1 ms"
+      },
+      "altered-token": {
+        "outcome": "coped",
+        "note": "401 in 2 ms"
+      },
+      "large-body": {
+        "outcome": "coped",
+        "note": "400 in 78 ms"
+      },
+      "deep-json": {
+        "outcome": "coped",
+        "note": "422 in 10 ms"
+      },
+      "slow-clients": {
+        "outcome": "coped",
+        "note": "answered in 6 ms at worst"
+      },
+      "hang-ups": {
+        "outcome": "coped",
+        "note": "memory went from 157 to 158 MB, open connections from 2 to 2"
+      },
+      "upstream-down": {
+        "outcome": "coped",
+        "note": "502 in 11 ms, others 200 in 4 ms"
+      },
+      "stop": {
+        "outcome": "coped",
+        "note": "finished 20 of 20, exited in 792 ms"
+      },
+      "kill": {
+        "outcome": "coped",
+        "note": "kept all 2,248 books"
+      }
+    },
+    "go-gin": {
+      "broken-json": {
+        "outcome": "coped",
+        "note": "400 in 2 ms"
+      },
+      "wrong-type": {
+        "outcome": "coped",
+        "note": "415 in 2 ms"
+      },
+      "altered-token": {
+        "outcome": "coped",
+        "note": "401 in 5 ms"
+      },
+      "large-body": {
+        "outcome": "coped",
+        "note": "422 in 186 ms"
+      },
+      "deep-json": {
+        "outcome": "coped",
+        "note": "400 in 9 ms"
+      },
+      "slow-clients": {
+        "outcome": "coped",
+        "note": "answered in 3 ms at worst"
+      },
+      "hang-ups": {
+        "outcome": "coped",
+        "note": "memory went from 26 to 27 MB, open connections from 0 to 0"
+      },
+      "upstream-down": {
+        "outcome": "coped",
+        "note": "502 in 10 ms, others 200 in 3 ms"
+      },
+      "stop": {
+        "outcome": "coped",
+        "note": "finished 20 of 20, exited in 1.2 s"
+      },
+      "kill": {
+        "outcome": "coped",
+        "note": "kept all 2,570 books"
+      }
+    },
+    "go-laravel": {
+      "broken-json": {
+        "outcome": "coped",
+        "note": "400 in 2 ms"
+      },
+      "wrong-type": {
+        "outcome": "coped",
+        "note": "415 in 3 ms"
+      },
+      "altered-token": {
+        "outcome": "coped",
+        "note": "401 in 2 ms"
+      },
+      "large-body": {
+        "outcome": "coped",
+        "note": "413 in 31 ms"
+      },
+      "deep-json": {
+        "outcome": "coped",
+        "note": "400 in 4 ms"
+      },
+      "slow-clients": {
+        "outcome": "coped",
+        "note": "answered in 3 ms at worst"
+      },
+      "hang-ups": {
+        "outcome": "coped",
+        "note": "memory went from 41 to 40 MB, open connections from 0 to 0"
+      },
+      "upstream-down": {
+        "outcome": "coped",
+        "note": "502 in 10 ms, others 200 in 6 ms"
+      },
+      "stop": {
+        "outcome": "coped",
+        "note": "finished 20 of 20, exited in 1.2 s"
+      },
+      "kill": {
+        "outcome": "coped",
+        "note": "kept all 3,641 books"
+      }
+    },
+    "java-spring": {
+      "broken-json": {
+        "outcome": "coped",
+        "note": "400 in 19 ms"
+      },
+      "wrong-type": {
+        "outcome": "coped",
+        "note": "415 in 3 ms"
+      },
+      "altered-token": {
+        "outcome": "coped",
+        "note": "401 in 39 ms"
+      },
+      "large-body": {
+        "outcome": "odd",
+        "note": "500 in 425 ms"
+      },
+      "deep-json": {
+        "outcome": "coped",
+        "note": "400 in 54 ms"
+      },
+      "slow-clients": {
+        "outcome": "failed",
+        "note": "no answer in 10 s"
+      },
+      "hang-ups": {
+        "outcome": "coped",
+        "note": "memory went from 316 to 343 MB, open connections from 110 to 106"
+      },
+      "upstream-down": {
+        "outcome": "coped",
+        "note": "502 in 282 ms, others 200 in 413 ms"
+      },
+      "stop": {
+        "outcome": "coped",
+        "note": "finished 20 of 20, exited in 1.3 s"
+      },
+      "kill": {
+        "outcome": "coped",
+        "note": "kept all 147 books"
+      }
+    },
+    "javascript-express": {
+      "broken-json": {
+        "outcome": "coped",
+        "note": "400 in 10 ms"
+      },
+      "wrong-type": {
+        "outcome": "coped",
+        "note": "415 in 2 ms"
+      },
+      "altered-token": {
+        "outcome": "coped",
+        "note": "401 in 3 ms"
+      },
+      "large-body": {
+        "outcome": "coped",
+        "note": "413 in 97 ms"
+      },
+      "deep-json": {
+        "outcome": "coped",
+        "note": "400 in 35 ms"
+      },
+      "slow-clients": {
+        "outcome": "coped",
+        "note": "answered in 10 ms at worst"
+      },
+      "hang-ups": {
+        "outcome": "coped",
+        "note": "memory went from 58 to 57 MB, open connections from 0 to 0"
+      },
+      "upstream-down": {
+        "outcome": "coped",
+        "note": "502 in 48 ms, others 200 in 37 ms"
+      },
+      "stop": {
+        "outcome": "coped",
+        "note": "finished 20 of 20, exited in 812 ms"
+      },
+      "kill": {
+        "outcome": "coped",
+        "note": "kept all 1,820 books"
+      }
+    },
+    "javascript-hono": {
+      "broken-json": {
+        "outcome": "coped",
+        "note": "400 in 3 ms"
+      },
+      "wrong-type": {
+        "outcome": "coped",
+        "note": "415 in 2 ms"
+      },
+      "altered-token": {
+        "outcome": "coped",
+        "note": "401 in 4 ms"
+      },
+      "large-body": {
+        "outcome": "coped",
+        "note": "422 in 228 ms"
+      },
+      "deep-json": {
+        "outcome": "coped",
+        "note": "400 in 4 ms"
+      },
+      "slow-clients": {
+        "outcome": "coped",
+        "note": "answered in 4 ms at worst"
+      },
+      "hang-ups": {
+        "outcome": "coped",
+        "note": "memory went from 37 to 33 MB, open connections from 0 to 0"
+      },
+      "upstream-down": {
+        "outcome": "coped",
+        "note": "502 in 25 ms, others 200 in 7 ms"
+      },
+      "stop": {
+        "outcome": "coped",
+        "note": "finished 20 of 20, exited in 723 ms"
+      },
+      "kill": {
+        "outcome": "coped",
+        "note": "kept all 2,965 books"
+      }
+    },
+    "php-laravel": {
+      "broken-json": {
+        "outcome": "coped",
+        "note": "400 in 5 ms"
+      },
+      "wrong-type": {
+        "outcome": "coped",
+        "note": "415 in 4 ms"
+      },
+      "altered-token": {
+        "outcome": "coped",
+        "note": "401 in 5 ms"
+      },
+      "large-body": {
+        "outcome": "coped",
+        "note": "422 in 401 ms"
+      },
+      "deep-json": {
+        "outcome": "coped",
+        "note": "400 in 6 ms"
+      },
+      "slow-clients": {
+        "outcome": "coped",
+        "note": "answered in 31 ms at worst"
+      },
+      "hang-ups": {
+        "outcome": "coped",
+        "note": "memory went from 110 to 112 MB, open connections from 0 to 0"
+      },
+      "upstream-down": {
+        "outcome": "coped",
+        "note": "502 in 49 ms, others 200 in 17 ms"
+      },
+      "stop": {
+        "outcome": "coped",
+        "note": "finished 20 of 20, exited in 4.1 s"
+      },
+      "kill": {
+        "outcome": "coped",
+        "note": "kept all 435 books"
+      }
+    },
+    "python-fastapi": {
+      "broken-json": {
+        "outcome": "coped",
+        "note": "400 in 5 ms"
+      },
+      "wrong-type": {
+        "outcome": "coped",
+        "note": "415 in 2 ms"
+      },
+      "altered-token": {
+        "outcome": "coped",
+        "note": "401 in 2 ms"
+      },
+      "large-body": {
+        "outcome": "coped",
+        "note": "422 in 208 ms"
+      },
+      "deep-json": {
+        "outcome": "coped",
+        "note": "400 in 7 ms"
+      },
+      "slow-clients": {
+        "outcome": "coped",
+        "note": "answered in 13 ms at worst"
+      },
+      "hang-ups": {
+        "outcome": "coped",
+        "note": "memory went from 82 to 78 MB, open connections from 0 to 147"
+      },
+      "upstream-down": {
+        "outcome": "coped",
+        "note": "502 in 21 ms, others 200 in 22 ms"
+      },
+      "stop": {
+        "outcome": "coped",
+        "note": "finished 20 of 20, exited in 1.1 s"
+      },
+      "kill": {
+        "outcome": "coped",
+        "note": "kept all 554 books"
+      }
+    },
+    "python-flask": {
+      "broken-json": {
+        "outcome": "coped",
+        "note": "400 in 4 ms"
+      },
+      "wrong-type": {
+        "outcome": "coped",
+        "note": "415 in 3 ms"
+      },
+      "altered-token": {
+        "outcome": "coped",
+        "note": "401 in 3 ms"
+      },
+      "large-body": {
+        "outcome": "coped",
+        "note": "422 in 197 ms"
+      },
+      "deep-json": {
+        "outcome": "coped",
+        "note": "400 in 4 ms"
+      },
+      "slow-clients": {
+        "outcome": "failed",
+        "note": "no answer in 10 s"
+      },
+      "hang-ups": {
+        "outcome": "coped",
+        "note": "memory went from 74 to 76 MB, open connections from 8 to 8"
+      },
+      "upstream-down": {
+        "outcome": "coped",
+        "note": "502 in 21 ms, others 200 in 14 ms"
+      },
+      "stop": {
+        "outcome": "coped",
+        "note": "finished 20 of 20, exited in 1.2 s"
+      },
+      "kill": {
+        "outcome": "coped",
+        "note": "kept all 642 books"
+      }
+    },
+    "ruby-rails": {
+      "broken-json": {
+        "outcome": "coped",
+        "note": "400 in 25 ms"
+      },
+      "wrong-type": {
+        "outcome": "coped",
+        "note": "415 in 13 ms"
+      },
+      "altered-token": {
+        "outcome": "coped",
+        "note": "401 in 14 ms"
+      },
+      "large-body": {
+        "outcome": "coped",
+        "note": "422 in 230 ms"
+      },
+      "deep-json": {
+        "outcome": "coped",
+        "note": "400 in 24 ms"
+      },
+      "slow-clients": {
+        "outcome": "coped",
+        "note": "answered in 182 ms at worst"
+      },
+      "hang-ups": {
+        "outcome": "coped",
+        "note": "memory went from 115 to 117 MB, open connections from 0 to 0"
+      },
+      "upstream-down": {
+        "outcome": "coped",
+        "note": "502 in 119 ms, others 200 in 105 ms"
+      },
+      "stop": {
+        "outcome": "coped",
+        "note": "finished 20 of 20, exited in 1.8 s"
+      },
+      "kill": {
+        "outcome": "coped",
+        "note": "kept all 35 books"
+      }
+    },
+    "rust-laravel": {
+      "broken-json": {
+        "outcome": "coped",
+        "note": "400 in 2 ms"
+      },
+      "wrong-type": {
+        "outcome": "coped",
+        "note": "415 in 1 ms"
+      },
+      "altered-token": {
+        "outcome": "coped",
+        "note": "401 in 2 ms"
+      },
+      "large-body": {
+        "outcome": "coped",
+        "note": "413 in 19 ms"
+      },
+      "deep-json": {
+        "outcome": "coped",
+        "note": "400 in 2 ms"
+      },
+      "slow-clients": {
+        "outcome": "coped",
+        "note": "answered in 7 ms at worst"
+      },
+      "hang-ups": {
+        "outcome": "coped",
+        "note": "memory went from 61 to 57 MB, open connections from 0 to 0"
+      },
+      "upstream-down": {
+        "outcome": "coped",
+        "note": "502 in 25 ms, others 200 in 5 ms"
+      },
+      "stop": {
+        "outcome": "coped",
+        "note": "finished 20 of 20, exited in 737 ms"
+      },
+      "kill": {
+        "outcome": "coped",
+        "note": "kept all 2,224 books"
+      }
+    }
+  }
+}

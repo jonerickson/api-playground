@@ -6,12 +6,9 @@ import { useMemo, useState, type ReactNode } from "react";
 import Segmented from "@/components/Segmented";
 import Stream from "@/components/Stream";
 import type { Benchmarks, Measurement } from "@/lib/benchmarks";
+import { ms, number } from "@/lib/format";
 import { colour, type Language } from "@/lib/languages";
 import { logScale, percent } from "@/lib/scale";
-
-const number = (value: number, digits = 0) =>
-  value.toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits });
-const ms = (value: number) => `${number(value, value < 1 ? 2 : value < 10 ? 1 : 0)} ms`;
 
 type Results = Record<string, Measurement>;
 type ChartProps = { measured: Language[]; results: Results };

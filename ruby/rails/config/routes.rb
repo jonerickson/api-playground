@@ -4,6 +4,9 @@ Rails.application.routes.draw do
     root "sessions#about"
     post "/login", to: "sessions#create"
     get "/me", to: "sessions#show"
+    get "/wait", to: "waits#show"
+    get "/primes", to: "primes#show"
+    get "/stream", to: "streams#show"
 
     get "/books", to: "books#index"
     post "/books", to: "books#create"
@@ -17,6 +20,9 @@ Rails.application.routes.draw do
     match "/", to: "errors#method_not_allowed", via: :all
     match "/login", to: "errors#method_not_allowed", via: :all
     match "/me", to: "errors#method_not_allowed", via: :all
+    match "/wait", to: "errors#method_not_allowed", via: :all
+    match "/primes", to: "errors#method_not_allowed", via: :all
+    match "/stream", to: "errors#method_not_allowed", via: :all
     match "/books", to: "errors#method_not_allowed", via: :all
     match "*path", to: "errors#not_found", via: :all
   end

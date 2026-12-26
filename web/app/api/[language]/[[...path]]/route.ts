@@ -37,7 +37,9 @@ async function forward(request: Request, { params }: RouteContext<"/api/[languag
       redirect: "manual",
       signal: AbortSignal.timeout(10_000),
     });
-    const content = await upstream.arrayBuffer();
+    // A stream is passed on as it arrives, so its time is when it began. The browser adds the rest.
+    const streamed = upstream.headers.get("content-type")?.startsWith("application/x-ndjson");
+    const content = streamed ? upstream.body : await upstream.arrayBuffer();
     const elapsed = performance.now() - started;
 
     const replyHeaders = new Headers(upstream.headers);
@@ -47,7 +49,8 @@ async function forward(request: Request, { params }: RouteContext<"/api/[languag
   } catch {
     return Response.json(
       { status: "error", message: `The ${language.name} API did not answer. Start it with: docker compose up -d ${id}` },
-      { status: 502, headers: { "x-upstream-ms": (performance.now() - started).toFixed(2) } },
+      // An API can say 502 itself, when the service behind it is down, so this one is marked.
+      { status: 502, headers: { "x-upstream-ms": (performance.now() - started).toFixed(2), "x-unanswered": "true" } },
     );
   }
 }
