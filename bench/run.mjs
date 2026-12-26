@@ -41,6 +41,8 @@ const apis = {
   'java-spring': { hostPort: 4007, port: 3000, version: ['sh', '-c', 'java --version | cut -d" " -f2 | head -1'] },
   'csharp-aspnet': { hostPort: 4008, port: 3000, version: ['sh', '-c', 'echo $ASPNET_VERSION'] },
   'ruby-rails': { hostPort: 4009, port: 3000, version: ['ruby', '-e', 'print "Ruby ", RUBY_VERSION'] },
+  'elixir-phoenix': { hostPort: 4011, port: 3000, version: ['sh', '-c', 'echo "Elixir $(elixir --short-version)"'] },
+  'javascript-hono': { hostPort: 4012, port: 3000, version: ['sh', '-c', 'echo "Bun $(bun --version)"'] },
   'python-fastapi': { hostPort: 4010, port: 3000, version: ['python', '--version'] },
 };
 

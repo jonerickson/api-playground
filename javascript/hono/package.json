@@ -1,0 +1,15 @@
+{
+  "name": "api-playground-hono",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun src/index.js",
+    "migrations": "bunx drizzle-kit@0.31.11 generate --dialect sqlite --schema src/schema.js"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.4",
+    "hono": "5.0.5",
+    "hono-rate-limiter": "0.5.5",
+    "zod": "4.6.7"
+  }
+}

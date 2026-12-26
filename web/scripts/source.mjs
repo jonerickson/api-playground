@@ -56,6 +56,17 @@ const pieces = {
     "Who is signed in": [["app.js", "app.route('/me')"]],
     "About this API": [["app.js", "app.route('/')"]],
   },
+  "javascript-hono": {
+    "List books": [["src/books.js", "app.get('/books',"]],
+    "Read a book": [["src/books.js", "app.get('/books/:id'", "function findBook("]],
+    "Add a book": [["src/books.js", "app.post('/books'", "const text =", "const Book =", "function validate("]],
+    "Change a book": [
+      ["src/books.js", "app.put('/books/:id'", "const text =", "const Book =", "function validate(", "function findBook("],
+    ],
+    "Delete a book": [["src/books.js", "app.delete('/books/:id'", "function findBook("]],
+    "Who is signed in": [["src/index.js", "app.get('/me'"]],
+    "About this API": [["src/index.js", "app.get('/',"]],
+  },
   "python-flask": {
     "List books": [["app.py", "def get_books("]],
     "Read a book": [["app.py", "def get_book_by_id(", "def find_book("]],
@@ -149,6 +160,26 @@ const pieces = {
     "Delete a book": [["app/controllers/books_controller.rb", "def destroy", "def find_book"]],
     "Who is signed in": [["app/controllers/sessions_controller.rb", "def show"]],
     "About this API": [["app/controllers/sessions_controller.rb", "def about"]],
+  },
+  "elixir-phoenix": {
+    "List books": [["lib/playground_web/controllers/book_controller.ex", "def index("], ["lib/playground/books.ex", "def list,"]],
+    "Read a book": [["lib/playground_web/controllers/book_controller.ex", "def show("], ["lib/playground/books.ex", "def find("]],
+    "Add a book": [
+      ["lib/playground_web/controllers/book_controller.ex", "def create(", "defp parse("],
+      ["lib/playground/books.ex", "def create("],
+      ["lib/playground/book.ex", "def changeset("],
+    ],
+    "Change a book": [
+      ["lib/playground_web/controllers/book_controller.ex", "def update(", "defp parse("],
+      ["lib/playground/books.ex", "def find(", "def update("],
+      ["lib/playground/book.ex", "def changeset("],
+    ],
+    "Delete a book": [
+      ["lib/playground_web/controllers/book_controller.ex", "def delete("],
+      ["lib/playground/books.ex", "def find(", "def delete("],
+    ],
+    "Who is signed in": [["lib/playground_web/controllers/session_controller.ex", "def show("]],
+    "About this API": [["lib/playground_web/controllers/session_controller.ex", "def about("]],
   },
 };
 

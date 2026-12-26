@@ -12,7 +12,7 @@ The same small books API built in several languages and frameworks, a Next.js ap
 - Start everything: `docker compose up -d --build --wait` (one API: add its id)
 - Test an API: `BASE_URL=http://localhost:3001 node --test conformance/books.test.mjs`
 - Check the web app: `cd web && npm run build && npm run check`
-- Benchmark: `./bench/run.sh` (about 30 minutes; leave the machine idle)
+- Benchmark: `./bench/run.sh` (about 35 minutes; leave the machine idle)
 
 ## Adding a service
 
@@ -40,7 +40,7 @@ Its folder is `{language}/{framework}/` and its id is `{language}-{framework}`, 
 - [ ] `compose.yaml`: a service using `<<: *api`, the shared environment, a `127.0.0.1:${{LANGUAGE}_{FRAMEWORK}_PORT:-300x}` port and the health check. Also `API_{LANGUAGE}_{FRAMEWORK}_URL` under `web`.
 - [ ] `web/lib/languages.ts`: id, name, framework and port. Keep frameworks in one language together.
 - [ ] `web/scripts/source.mjs`: the code to show for each request, then `cd web && npm run source`. A new language also needs its highlight.js grammar in `web/components/Source.tsx`.
-- [ ] `web/app/globals.css`: for a new language, a `--lang-{language}` colour for light and dark. Frameworks share their language's colour. Keep existing colours as they are, and check the new one is distinguishable from its neighbours for colour-blind readers.
+- [ ] `web/app/globals.css`: for a new language, a `--lang-{language}` colour for light and dark. Frameworks share their language's colour. Keep existing colours as they are, and check the new one is distinguishable from its neighbours for colour-blind readers. Nine languages is about as many as colour can tell apart, so prefer another framework in a language that is already here.
 - [ ] `bench/run.mjs`: an entry in `apis` with a spare host port, the container port and a command that prints the version.
 - [ ] `.github/workflows/ci.yml`: a line in the conformance matrix.
 - [ ] `openapi.yaml`: its address under `servers`.

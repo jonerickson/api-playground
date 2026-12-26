@@ -85,6 +85,18 @@ services:
     ports: ["127.0.0.1:${PYTHON_FASTAPI_PORT:-3010}:3000"]
     healthcheck: *health
 
+  elixir-phoenix:
+    <<: *api
+    build: ./elixir/phoenix
+    ports: ["127.0.0.1:${ELIXIR_PHOENIX_PORT:-3011}:3000"]
+    healthcheck: *health
+
+  javascript-hono:
+    <<: *api
+    build: ./javascript/hono
+    ports: ["127.0.0.1:${JAVASCRIPT_HONO_PORT:-3012}:3000"]
+    healthcheck: *health
+
   web:
     build: ./web
     environment:
@@ -98,5 +110,7 @@ services:
       API_CSHARP_ASPNET_URL: http://csharp-aspnet:3000
       API_RUBY_RAILS_URL: http://ruby-rails:3000
       API_PYTHON_FASTAPI_URL: http://python-fastapi:3000
+      API_ELIXIR_PHOENIX_URL: http://elixir-phoenix:3000
+      API_JAVASCRIPT_HONO_URL: http://javascript-hono:3000
     ports: ["127.0.0.1:${WEB_PORT:-3000}:3000"]
     healthcheck: *health

@@ -1,5 +1,6 @@
 import hljs from "highlight.js/lib/core";
 import csharp from "highlight.js/lib/languages/csharp";
+import elixir from "highlight.js/lib/languages/elixir";
 import go from "highlight.js/lib/languages/go";
 import java from "highlight.js/lib/languages/java";
 import javascript from "highlight.js/lib/languages/javascript";
@@ -19,7 +20,7 @@ type Piece = { file: string; line: number; code: string };
 const pieces: Record<string, Record<string, Piece[]>> = source;
 
 /** By folder, which is named after the language. */
-const grammars = { csharp, go, java, javascript, php, plaintext, python, ruby, rust };
+const grammars = { csharp, elixir, go, java, javascript, php, plaintext, python, ruby, rust };
 for (const [name, grammar] of Object.entries(grammars)) hljs.registerLanguage(name, grammar);
 
 /** The code as HTML. highlight.js escapes it. A language without a grammar is shown plain. */

@@ -28,6 +28,8 @@ servers:
   - { url: "http://localhost:3008", description: "C# with ASP.NET Core" }
   - { url: "http://localhost:3009", description: "Ruby with Rails" }
   - { url: "http://localhost:3010", description: "Python with FastAPI" }
+  - { url: "http://localhost:3011", description: "Elixir with Phoenix" }
+  - { url: "http://localhost:3012", description: "JavaScript with Hono" }
 security:
   - token: []
 paths:

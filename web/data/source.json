@@ -282,6 +282,102 @@
       }
     ]
   },
+  "javascript-hono": {
+    "List books": [
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 30,
+        "code": "app.get('/books', authenticate, (c) => {\n  return c.json({ status: 'okay', data: db.select().from(books).orderBy(asc(books.id)).all() });\n});"
+      }
+    ],
+    "Read a book": [
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 39,
+        "code": "app.get('/books/:id', authenticate, (c) => {\n  return c.json({ status: 'okay', data: findBook(c) });\n});"
+      },
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 21,
+        "code": "function findBook(c) {\n  const id = c.req.param('id');\n  const book = /^\\d{1,15}$/.test(id) && db.select().from(books).where(eq(books.id, Number(id))).get();\n  if (!book) throw new ApiError('The book could not be found.', 404);\n  return book;\n}"
+      }
+    ],
+    "Add a book": [
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 34,
+        "code": "app.post('/books', authenticate, async (c) => {\n  const data = validate(Book, await readJson(c));\n  return c.json({ status: 'okay', data: db.insert(books).values(data).returning().get() }, 201);\n});"
+      },
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 10,
+        "code": "const text = z.string().trim().min(1).max(255);"
+      },
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 11,
+        "code": "const Book = z.object({ title: text, author: text });"
+      },
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 13,
+        "code": "function validate(schema, body) {\n  const result = schema.safeParse(body === Object(body) && !Array.isArray(body) ? body : {});\n  if (!result.success) {\n    throw new ApiError('The request validation failed.', 422, z.flattenError(result.error).fieldErrors);\n  }\n  return result.data;\n}"
+      }
+    ],
+    "Change a book": [
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 43,
+        "code": "app.put('/books/:id', authenticate, async (c) => {\n  const book = findBook(c);\n  const data = validate(Book.partial(), await readJson(c));\n  // Drizzle refuses to change nothing.\n  if (Object.keys(data).length > 0) db.update(books).set(data).where(eq(books.id, book.id)).run();\n  return c.json({ status: 'okay', data: { ...book, ...data } });\n});"
+      },
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 10,
+        "code": "const text = z.string().trim().min(1).max(255);"
+      },
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 11,
+        "code": "const Book = z.object({ title: text, author: text });"
+      },
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 13,
+        "code": "function validate(schema, body) {\n  const result = schema.safeParse(body === Object(body) && !Array.isArray(body) ? body : {});\n  if (!result.success) {\n    throw new ApiError('The request validation failed.', 422, z.flattenError(result.error).fieldErrors);\n  }\n  return result.data;\n}"
+      },
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 21,
+        "code": "function findBook(c) {\n  const id = c.req.param('id');\n  const book = /^\\d{1,15}$/.test(id) && db.select().from(books).where(eq(books.id, Number(id))).get();\n  if (!book) throw new ApiError('The book could not be found.', 404);\n  return book;\n}"
+      }
+    ],
+    "Delete a book": [
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 51,
+        "code": "app.delete('/books/:id', authenticate, (c) => {\n  db.delete(books).where(eq(books.id, findBook(c).id)).run();\n  return c.body(null, 204);\n});"
+      },
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 21,
+        "code": "function findBook(c) {\n  const id = c.req.param('id');\n  const book = /^\\d{1,15}$/.test(id) && db.select().from(books).where(eq(books.id, Number(id))).get();\n  if (!book) throw new ApiError('The book could not be found.', 404);\n  return book;\n}"
+      }
+    ],
+    "Who is signed in": [
+      {
+        "file": "javascript/hono/src/index.js",
+        "line": 28,
+        "code": "app.get('/me', authenticate, (c) => {\n  return c.json({ status: 'okay', data: { logged_in_as: c.get('username') } });\n});"
+      }
+    ],
+    "About this API": [
+      {
+        "file": "javascript/hono/src/index.js",
+        "line": 16,
+        "code": "app.get('/', (c) => {\n  return c.json({\n    status: 'okay',\n    data: {\n      message: 'Okay',\n      language: 'JavaScript',\n      framework: 'Hono',\n      packages: ['Bun', 'Drizzle', 'Zod', 'hono-rate-limiter'],\n    },\n  });\n});"
+      }
+    ]
+  },
   "python-flask": {
     "List books": [
       {
@@ -851,6 +947,112 @@
         "file": "ruby/rails/app/controllers/sessions_controller.rb",
         "line": 8,
         "code": "def about\n  okay({ message: \"Okay\", language: \"Ruby\", framework: \"Rails\", packages: [ \"Active Record\", \"jwt\", \"Rack::Attack\" ] })\nend"
+      }
+    ]
+  },
+  "elixir-phoenix": {
+    "List books": [
+      {
+        "file": "elixir/phoenix/lib/playground_web/controllers/book_controller.ex",
+        "line": 11,
+        "code": "def index(conn, _params) do\n  okay(conn, Books.list())\nend"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground/books.ex",
+        "line": 8,
+        "code": "def list, do: Repo.all(from b in Book, order_by: b.id)"
+      }
+    ],
+    "Read a book": [
+      {
+        "file": "elixir/phoenix/lib/playground_web/controllers/book_controller.ex",
+        "line": 15,
+        "code": "def show(conn, %{\"id\" => id}) do\n  with {:ok, book} <- Books.find(id) do\n    okay(conn, book)\n  end\nend"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground/books.ex",
+        "line": 10,
+        "code": "def find(id) do\n  with true <- id =~ ~r/\\A\\d+\\z/,\n       number when number <= @largest_id <- String.to_integer(id),\n       %Book{} = book <- Repo.get(Book, number) do\n    {:ok, book}\n  else\n    _ -> {:error, :no_book}\n  end\nend"
+      }
+    ],
+    "Add a book": [
+      {
+        "file": "elixir/phoenix/lib/playground_web/controllers/book_controller.ex",
+        "line": 21,
+        "code": "def create(conn, _params) do\n  with {:ok, input} <- parse(conn.assigns.body),\n       {:ok, book} <- Books.create(input) do\n    okay(conn, book, 201)\n  end\nend"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground_web/controllers/book_controller.ex",
+        "line": 51,
+        "code": "defp parse(body) do\n  case Jason.decode(body) do\n    {:ok, input} when is_map(input) -> {:ok, input}\n    {:ok, _other} -> {:ok, %{}}\n    {:error, _reason} -> {:error, :bad_json}\n  end\nend"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground/books.ex",
+        "line": 20,
+        "code": "def create(params), do: %Book{} |> Book.changeset(params) |> Repo.insert()"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground/book.ex",
+        "line": 11,
+        "code": "def changeset(book, params) do\n  book\n  |> cast(params, [:title, :author])\n  |> update_change(:title, &trim/1)\n  |> update_change(:author, &trim/1)\n  |> validate_required([:title, :author])\n  |> validate_length(:title, max: 255, count: :codepoints)\n  |> validate_length(:author, max: 255, count: :codepoints)\nend"
+      }
+    ],
+    "Change a book": [
+      {
+        "file": "elixir/phoenix/lib/playground_web/controllers/book_controller.ex",
+        "line": 28,
+        "code": "def update(conn, %{\"id\" => id}) do\n  with {:ok, book} <- Books.find(id),\n       {:ok, input} <- parse(conn.assigns.body),\n       {:ok, book} <- Books.update(book, input) do\n    okay(conn, book)\n  end\nend"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground_web/controllers/book_controller.ex",
+        "line": 51,
+        "code": "defp parse(body) do\n  case Jason.decode(body) do\n    {:ok, input} when is_map(input) -> {:ok, input}\n    {:ok, _other} -> {:ok, %{}}\n    {:error, _reason} -> {:error, :bad_json}\n  end\nend"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground/books.ex",
+        "line": 10,
+        "code": "def find(id) do\n  with true <- id =~ ~r/\\A\\d+\\z/,\n       number when number <= @largest_id <- String.to_integer(id),\n       %Book{} = book <- Repo.get(Book, number) do\n    {:ok, book}\n  else\n    _ -> {:error, :no_book}\n  end\nend"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground/books.ex",
+        "line": 21,
+        "code": "def update(book, params), do: book |> Book.changeset(params) |> Repo.update()"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground/book.ex",
+        "line": 11,
+        "code": "def changeset(book, params) do\n  book\n  |> cast(params, [:title, :author])\n  |> update_change(:title, &trim/1)\n  |> update_change(:author, &trim/1)\n  |> validate_required([:title, :author])\n  |> validate_length(:title, max: 255, count: :codepoints)\n  |> validate_length(:author, max: 255, count: :codepoints)\nend"
+      }
+    ],
+    "Delete a book": [
+      {
+        "file": "elixir/phoenix/lib/playground_web/controllers/book_controller.ex",
+        "line": 36,
+        "code": "def delete(conn, %{\"id\" => id}) do\n  with {:ok, book} <- Books.find(id),\n       {:ok, _book} <- Books.delete(book) do\n    send_resp(conn, 204, \"\")\n  end\nend"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground/books.ex",
+        "line": 10,
+        "code": "def find(id) do\n  with true <- id =~ ~r/\\A\\d+\\z/,\n       number when number <= @largest_id <- String.to_integer(id),\n       %Book{} = book <- Repo.get(Book, number) do\n    {:ok, book}\n  else\n    _ -> {:error, :no_book}\n  end\nend"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground/books.ex",
+        "line": 22,
+        "code": "def delete(book), do: Repo.delete(book)"
+      }
+    ],
+    "Who is signed in": [
+      {
+        "file": "elixir/phoenix/lib/playground_web/controllers/session_controller.ex",
+        "line": 26,
+        "code": "def show(conn, _params) do\n  okay(conn, %{logged_in_as: conn.assigns.username})\nend"
+      }
+    ],
+    "About this API": [
+      {
+        "file": "elixir/phoenix/lib/playground_web/controllers/session_controller.ex",
+        "line": 7,
+        "code": "def about(conn, _params) do\n  okay(conn, %{\n    message: \"Okay\",\n    language: \"Elixir\",\n    framework: \"Phoenix\",\n    packages: [\"Ecto\", \"Bandit\", \"Joken\", \"Hammer\"]\n  })\nend"
       }
     ]
   }

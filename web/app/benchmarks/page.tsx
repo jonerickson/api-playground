@@ -40,6 +40,9 @@ export default function BenchmarksPage() {
             They compare these particular setups, not the languages in general. Framework, database library and server
             all count as much as the language does, and a different machine would give different numbers.
           </p>
+          <p className="mt-3">
+            Each API has only one core here. That hides what Phoenix does best, which is spreading its work over many.
+          </p>
           <p className="mt-3 text-muted">
             Each result is the median of {plural(settings.runs, "run")} of {plural(settings.seconds, "second")} after a
             warm-up. Measured on {date}, on {machine.cpu} with Docker {machine.docker}.
