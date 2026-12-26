@@ -1,0 +1,7 @@
+.bundle
+log
+tmp
+vendor
+db/schema.rb
+.env
+*.sqlite*

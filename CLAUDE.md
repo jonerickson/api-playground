@@ -12,7 +12,7 @@ The same small books API built in several languages and frameworks, a Next.js ap
 - Start everything: `docker compose up -d --build --wait` (one API: add its id)
 - Test an API: `BASE_URL=http://localhost:3001 node --test conformance/books.test.mjs`
 - Check the web app: `cd web && npm run build && npm run check`
-- Benchmark: `./bench/run.sh` (about 25 minutes; leave the machine idle)
+- Benchmark: `./bench/run.sh` (about 30 minutes; leave the machine idle)
 
 ## Adding a service
 
@@ -48,7 +48,7 @@ Its folder is `{language}/{framework}/` and its id is `{language}-{framework}`, 
 
 ### 3. Prove it
 
-- [ ] The conformance tests pass, unchanged. If they miss a difference you notice, add a test and run it against every API.
+- [ ] The conformance tests pass, unchanged, both as normal and with the API started with `RATE_LIMIT=1000000000`, which makes them send 300 writes at once. If they miss a difference you notice, add a test and run it against every API.
 - [ ] In the playground, send each request to all the APIs. Only `/` and the wording of validation `details` should differ.
 - [ ] Run the benchmarks for every API, not just the new one, and commit `web/data/benchmarks.json`. Until then, the Benchmarks page lists the new API as not measured yet.
 - [ ] The API has reached full speed by the end of the warm-up. If later runs are much faster than the first, lengthen `FIRST_WARM_UP_SECONDS`.

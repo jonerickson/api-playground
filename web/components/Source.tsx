@@ -6,6 +6,7 @@ import javascript from "highlight.js/lib/languages/javascript";
 import php from "highlight.js/lib/languages/php";
 import plaintext from "highlight.js/lib/languages/plaintext";
 import python from "highlight.js/lib/languages/python";
+import ruby from "highlight.js/lib/languages/ruby";
 import rust from "highlight.js/lib/languages/rust";
 import source from "@/data/source.json";
 import type { Endpoint } from "@/lib/endpoints";
@@ -18,7 +19,7 @@ type Piece = { file: string; line: number; code: string };
 const pieces: Record<string, Record<string, Piece[]>> = source;
 
 /** By folder, which is named after the language. */
-const grammars = { csharp, go, java, javascript, php, plaintext, python, rust };
+const grammars = { csharp, go, java, javascript, php, plaintext, python, ruby, rust };
 for (const [name, grammar] of Object.entries(grammars)) hljs.registerLanguage(name, grammar);
 
 /** The code as HTML. highlight.js escapes it. A language without a grammar is shown plain. */

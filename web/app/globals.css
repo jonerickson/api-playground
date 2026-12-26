@@ -20,6 +20,7 @@
   --lang-rust: light-dark(#ee7fac, #e24d8b);
   --lang-java: light-dark(#008a17, #0aac23);
   --lang-csharp: light-dark(#6a4ce2, #9887ef);
+  --lang-ruby: light-dark(#c62828, #e5484d);
 }
 
 :root[data-theme="light"] {

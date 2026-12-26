@@ -67,6 +67,15 @@ const pieces = {
     "Who is signed in": [["app.py", "def me("]],
     "About this API": [["app.py", "def index("]],
   },
+  "python-fastapi": {
+    "List books": [["app.py", "def get_books("]],
+    "Read a book": [["app.py", "def get_book(", "def find_book("]],
+    "Add a book": [["app.py", "def create_book(", "Text = Annotated", "class NewBook(", "def validated("]],
+    "Change a book": [["app.py", "def update_book(", "Text = Annotated", "class BookChanges(", "def validated(", "def find_book("]],
+    "Delete a book": [["app.py", "def delete_book(", "def find_book("]],
+    "Who is signed in": [["app.py", "def me("]],
+    "About this API": [["app.py", "def index("]],
+  },
   "php-laravel": {
     "List books": [["app/Http/Controllers/BookController.php", "function index("]],
     "Read a book": [["app/Http/Controllers/BookController.php", "function show("]],
@@ -126,6 +135,21 @@ const pieces = {
     "Who is signed in": [["Sessions.cs", 'app.MapRead("/me"']],
     "About this API": [["Program.cs", 'app.MapRead("/",']],
   },
+  "ruby-rails": {
+    "List books": [["app/controllers/books_controller.rb", "def index"]],
+    "Read a book": [["app/controllers/books_controller.rb", "def show", "def find_book"]],
+    "Add a book": [
+      ["app/controllers/books_controller.rb", "def create", "def book_params"],
+      ["app/models/book.rb", "class Book"],
+    ],
+    "Change a book": [
+      ["app/controllers/books_controller.rb", "def update", "def find_book", "def book_params"],
+      ["app/models/book.rb", "class Book"],
+    ],
+    "Delete a book": [["app/controllers/books_controller.rb", "def destroy", "def find_book"]],
+    "Who is signed in": [["app/controllers/sessions_controller.rb", "def show"]],
+    "About this API": [["app/controllers/sessions_controller.rb", "def about"]],
+  },
 };
 
 const indentOf = (line) => line.match(/^\s*/)[0].length;
@@ -146,7 +170,7 @@ function cut(file, text) {
   while (end < lines.length) {
     const line = lines[end];
     if (line.trim() !== "" && indentOf(line) <= indent && !(indentOf(line) === indent && /^\s*\{/.test(line))) {
-      if (indentOf(line) === indent && /^\s*[})\]]/.test(line)) end++;
+      if (indentOf(line) === indent && /^\s*([})\]]|end\b)/.test(line)) end++;
       break;
     }
     end++;

@@ -321,7 +321,7 @@
       {
         "file": "python/flask/app.py",
         "line": 77,
-        "code": "def read_json():\n    # Forced, because a request without a body has no content type to check.\n    data = request.get_json(force=True)\n    try:\n        # Python reads text that is not valid Unicode, but cannot store it.\n        json.dumps(data, ensure_ascii=False).encode()\n    except UnicodeEncodeError:\n        raise ApiException(\"The request body is not valid JSON.\", 400)\n    return data"
+        "code": "def read_json():\n    # Forced, because a request without a body has no content type to check.\n    data = request.get_json(force=True)\n    try:\n        # Python also reads NaN, and text that is not valid Unicode, but neither is JSON.\n        json.dumps(data, ensure_ascii=False, allow_nan=False).encode()\n    except ValueError:\n        raise ApiException(\"The request body is not valid JSON.\", 400)\n    return data"
       }
     ],
     "Change a book": [
@@ -343,7 +343,7 @@
       {
         "file": "python/flask/app.py",
         "line": 77,
-        "code": "def read_json():\n    # Forced, because a request without a body has no content type to check.\n    data = request.get_json(force=True)\n    try:\n        # Python reads text that is not valid Unicode, but cannot store it.\n        json.dumps(data, ensure_ascii=False).encode()\n    except UnicodeEncodeError:\n        raise ApiException(\"The request body is not valid JSON.\", 400)\n    return data"
+        "code": "def read_json():\n    # Forced, because a request without a body has no content type to check.\n    data = request.get_json(force=True)\n    try:\n        # Python also reads NaN, and text that is not valid Unicode, but neither is JSON.\n        json.dumps(data, ensure_ascii=False, allow_nan=False).encode()\n    except ValueError:\n        raise ApiException(\"The request body is not valid JSON.\", 400)\n    return data"
       },
       {
         "file": "python/flask/app.py",
@@ -375,6 +375,102 @@
         "file": "python/flask/app.py",
         "line": 135,
         "code": "@app.get(\"/\")\ndef index():\n    return okay({\n        \"message\": \"Okay\",\n        \"language\": \"Python\",\n        \"framework\": \"Flask\",\n        \"packages\": [\"Flask-JWT-Extended\", \"Flask-SQLAlchemy\", \"Flask-Marshmallow\", \"Flask-Limiter\"],\n    })"
+      }
+    ]
+  },
+  "python-fastapi": {
+    "List books": [
+      {
+        "file": "python/fastapi/app.py",
+        "line": 198,
+        "code": "@books.api_route(\"\", methods=READ, response_model=Okay[list[BookOut]])\ndef get_books():\n    with Session(engine) as session:\n        return {\"data\": session.scalars(select(Book).order_by(Book.id)).all()}"
+      }
+    ],
+    "Read a book": [
+      {
+        "file": "python/fastapi/app.py",
+        "line": 204,
+        "code": "@books.api_route(\"/{id}\", methods=READ, response_model=Okay[BookOut])\ndef get_book(id: str):\n    with Session(engine) as session:\n        return {\"data\": find_book(session, id)}"
+      },
+      {
+        "file": "python/fastapi/app.py",
+        "line": 141,
+        "code": "def find_book(session: Session, id: str):\n    number = int(id) if id.isascii() and id.isdigit() and len(id) < 20 else 0\n    # SQLite cannot hold a larger number, and raises rather than finding nothing.\n    book = session.get(Book, number) if number < 2**63 else None\n    if book is None:\n        raise ApiError(\"The book could not be found.\", 404)\n    return book"
+      }
+    ],
+    "Add a book": [
+      {
+        "file": "python/fastapi/app.py",
+        "line": 210,
+        "code": "@books.post(\"\", status_code=201, response_model=Okay[BookOut])\ndef create_book(body: Body):\n    book = Book(**validated(NewBook, body))\n    with Session(engine) as session:\n        session.add(book)\n        session.commit()\n        session.refresh(book)\n\n    return {\"data\": book}"
+      },
+      {
+        "file": "python/fastapi/app.py",
+        "line": 53,
+        "code": "Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]"
+      },
+      {
+        "file": "python/fastapi/app.py",
+        "line": 56,
+        "code": "class NewBook(BaseModel):\n    title: Text\n    author: Text"
+      },
+      {
+        "file": "python/fastapi/app.py",
+        "line": 150,
+        "code": "def validated(model: type[BaseModel], body: bytes):\n    try:\n        data = from_json(body, allow_inf_nan=False)\n    except ValueError:\n        raise ApiError(\"The request body is not valid JSON.\", 400)\n\n    try:\n        return model.model_validate(data if isinstance(data, dict) else {}).model_dump(exclude_unset=True)\n    except ValidationError as err:\n        details = {}\n        for error in err.errors():\n            details.setdefault(error[\"loc\"][0], []).append(error[\"msg\"])\n        raise ApiError(\"The request validation failed.\", 422, details)"
+      }
+    ],
+    "Change a book": [
+      {
+        "file": "python/fastapi/app.py",
+        "line": 221,
+        "code": "@books.put(\"/{id}\", response_model=Okay[BookOut])\ndef update_book(id: str, body: Body):\n    with Session(engine) as session:\n        book = find_book(session, id)\n        for name, value in validated(BookChanges, body).items():\n            setattr(book, name, value)\n        session.commit()\n        session.refresh(book)\n\n    return {\"data\": book}"
+      },
+      {
+        "file": "python/fastapi/app.py",
+        "line": 53,
+        "code": "Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]"
+      },
+      {
+        "file": "python/fastapi/app.py",
+        "line": 61,
+        "code": "class BookChanges(BaseModel):\n    title: Text = \"\"\n    author: Text = \"\""
+      },
+      {
+        "file": "python/fastapi/app.py",
+        "line": 150,
+        "code": "def validated(model: type[BaseModel], body: bytes):\n    try:\n        data = from_json(body, allow_inf_nan=False)\n    except ValueError:\n        raise ApiError(\"The request body is not valid JSON.\", 400)\n\n    try:\n        return model.model_validate(data if isinstance(data, dict) else {}).model_dump(exclude_unset=True)\n    except ValidationError as err:\n        details = {}\n        for error in err.errors():\n            details.setdefault(error[\"loc\"][0], []).append(error[\"msg\"])\n        raise ApiError(\"The request validation failed.\", 422, details)"
+      },
+      {
+        "file": "python/fastapi/app.py",
+        "line": 141,
+        "code": "def find_book(session: Session, id: str):\n    number = int(id) if id.isascii() and id.isdigit() and len(id) < 20 else 0\n    # SQLite cannot hold a larger number, and raises rather than finding nothing.\n    book = session.get(Book, number) if number < 2**63 else None\n    if book is None:\n        raise ApiError(\"The book could not be found.\", 404)\n    return book"
+      }
+    ],
+    "Delete a book": [
+      {
+        "file": "python/fastapi/app.py",
+        "line": 233,
+        "code": "@books.delete(\"/{id}\", status_code=204, response_class=Response)\ndef delete_book(id: str):\n    with Session(engine) as session:\n        session.delete(find_book(session, id))\n        session.commit()"
+      },
+      {
+        "file": "python/fastapi/app.py",
+        "line": 141,
+        "code": "def find_book(session: Session, id: str):\n    number = int(id) if id.isascii() and id.isdigit() and len(id) < 20 else 0\n    # SQLite cannot hold a larger number, and raises rather than finding nothing.\n    book = session.get(Book, number) if number < 2**63 else None\n    if book is None:\n        raise ApiError(\"The book could not be found.\", 404)\n    return book"
+      }
+    ],
+    "Who is signed in": [
+      {
+        "file": "python/fastapi/app.py",
+        "line": 188,
+        "code": "@app.api_route(\"/me\", methods=READ)\ndef me(username: Username):\n    return {\"status\": \"okay\", \"data\": {\"logged_in_as\": username}}"
+      }
+    ],
+    "About this API": [
+      {
+        "file": "python/fastapi/app.py",
+        "line": 165,
+        "code": "@app.api_route(\"/\", methods=READ)\ndef index():\n    return {\"status\": \"okay\", \"data\": {\n        \"message\": \"Okay\",\n        \"language\": \"Python\",\n        \"framework\": \"FastAPI\",\n        \"packages\": [\"SQLAlchemy\", \"Pydantic\", \"PyJWT\", \"limits\"],\n    }}"
       }
     ]
   },
@@ -669,6 +765,92 @@
         "file": "csharp/aspnet/Program.cs",
         "line": 68,
         "code": "app.MapRead(\"/\", () => Envelope.Okay(new\n{\n    message = \"Okay\",\n    language = \"C#\",\n    framework = \"ASP.NET Core\",\n    packages = new[] { \"Entity Framework Core\", \"JwtBearer\" },\n}));"
+      }
+    ]
+  },
+  "ruby-rails": {
+    "List books": [
+      {
+        "file": "ruby/rails/app/controllers/books_controller.rb",
+        "line": 5,
+        "code": "def index\n  okay Book.order(:id)\nend"
+      }
+    ],
+    "Read a book": [
+      {
+        "file": "ruby/rails/app/controllers/books_controller.rb",
+        "line": 9,
+        "code": "def show\n  okay @book\nend"
+      },
+      {
+        "file": "ruby/rails/app/controllers/books_controller.rb",
+        "line": 29,
+        "code": "def find_book\n  id = params[:id]\n  @book = Book.find_by(id:) if id.match?(/\\A\\d+\\z/)\n  raise ApiError.new(\"The book could not be found.\", 404) unless @book\nend"
+      }
+    ],
+    "Add a book": [
+      {
+        "file": "ruby/rails/app/controllers/books_controller.rb",
+        "line": 13,
+        "code": "def create\n  okay Book.create!(book_params), status: 201\nend"
+      },
+      {
+        "file": "ruby/rails/app/controllers/books_controller.rb",
+        "line": 35,
+        "code": "def book_params\n  input = JSON.parse(request.raw_post.force_encoding(Encoding::UTF_8))\n  # Ruby reads text that is not valid Unicode, but cannot write it.\n  JSON.generate(input)\n  input.is_a?(Hash) ? input.slice(\"title\", \"author\") : {}"
+      },
+      {
+        "file": "ruby/rails/app/models/book.rb",
+        "line": 1,
+        "code": "class Book < ApplicationRecord\n  # String#strip leaves some of what Unicode calls a space, such as the no-break space.\n  normalizes :title, :author, with: ->(text) { text.gsub(/\\A[[:space:]]+|[[:space:]]+\\z/, \"\") }\n\n  validates :title, :author, presence: true, length: { maximum: 255 }\n  # Active Record would turn a number into text.\n  validates_each :title, :author do |book, name|\n    value = book.read_attribute_before_type_cast(name)\n    book.errors.add(name, \"must be text\") unless value.nil? || value.is_a?(String)\n  end\n\n  def as_json(*)\n    { id:, title:, author: }\n  end\nend"
+      }
+    ],
+    "Change a book": [
+      {
+        "file": "ruby/rails/app/controllers/books_controller.rb",
+        "line": 17,
+        "code": "def update\n  @book.update!(book_params)\n  okay @book\nend"
+      },
+      {
+        "file": "ruby/rails/app/controllers/books_controller.rb",
+        "line": 29,
+        "code": "def find_book\n  id = params[:id]\n  @book = Book.find_by(id:) if id.match?(/\\A\\d+\\z/)\n  raise ApiError.new(\"The book could not be found.\", 404) unless @book\nend"
+      },
+      {
+        "file": "ruby/rails/app/controllers/books_controller.rb",
+        "line": 35,
+        "code": "def book_params\n  input = JSON.parse(request.raw_post.force_encoding(Encoding::UTF_8))\n  # Ruby reads text that is not valid Unicode, but cannot write it.\n  JSON.generate(input)\n  input.is_a?(Hash) ? input.slice(\"title\", \"author\") : {}"
+      },
+      {
+        "file": "ruby/rails/app/models/book.rb",
+        "line": 1,
+        "code": "class Book < ApplicationRecord\n  # String#strip leaves some of what Unicode calls a space, such as the no-break space.\n  normalizes :title, :author, with: ->(text) { text.gsub(/\\A[[:space:]]+|[[:space:]]+\\z/, \"\") }\n\n  validates :title, :author, presence: true, length: { maximum: 255 }\n  # Active Record would turn a number into text.\n  validates_each :title, :author do |book, name|\n    value = book.read_attribute_before_type_cast(name)\n    book.errors.add(name, \"must be text\") unless value.nil? || value.is_a?(String)\n  end\n\n  def as_json(*)\n    { id:, title:, author: }\n  end\nend"
+      }
+    ],
+    "Delete a book": [
+      {
+        "file": "ruby/rails/app/controllers/books_controller.rb",
+        "line": 22,
+        "code": "def destroy\n  @book.destroy!\n  head :no_content\nend"
+      },
+      {
+        "file": "ruby/rails/app/controllers/books_controller.rb",
+        "line": 29,
+        "code": "def find_book\n  id = params[:id]\n  @book = Book.find_by(id:) if id.match?(/\\A\\d+\\z/)\n  raise ApiError.new(\"The book could not be found.\", 404) unless @book\nend"
+      }
+    ],
+    "Who is signed in": [
+      {
+        "file": "ruby/rails/app/controllers/sessions_controller.rb",
+        "line": 20,
+        "code": "def show\n  okay({ logged_in_as: @username })\nend"
+      }
+    ],
+    "About this API": [
+      {
+        "file": "ruby/rails/app/controllers/sessions_controller.rb",
+        "line": 8,
+        "code": "def about\n  okay({ message: \"Okay\", language: \"Ruby\", framework: \"Rails\", packages: [ \"Active Record\", \"jwt\", \"Rack::Attack\" ] })\nend"
       }
     ]
   }

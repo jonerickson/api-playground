@@ -40,6 +40,8 @@ const apis = {
   'rust-laravel': { hostPort: 4006, port: 3000, version: ['cat', '/etc/rust-version'] },
   'java-spring': { hostPort: 4007, port: 3000, version: ['sh', '-c', 'java --version | cut -d" " -f2 | head -1'] },
   'csharp-aspnet': { hostPort: 4008, port: 3000, version: ['sh', '-c', 'echo $ASPNET_VERSION'] },
+  'ruby-rails': { hostPort: 4009, port: 3000, version: ['ruby', '-e', 'print "Ruby ", RUBY_VERSION'] },
+  'python-fastapi': { hostPort: 4010, port: 3000, version: ['python', '--version'] },
 };
 
 const run = promisify(execFile);

@@ -73,6 +73,18 @@ services:
     ports: ["127.0.0.1:${CSHARP_ASPNET_PORT:-3008}:3000"]
     healthcheck: *health
 
+  ruby-rails:
+    <<: *api
+    build: ./ruby/rails
+    ports: ["127.0.0.1:${RUBY_RAILS_PORT:-3009}:3000"]
+    healthcheck: *health
+
+  python-fastapi:
+    <<: *api
+    build: ./python/fastapi
+    ports: ["127.0.0.1:${PYTHON_FASTAPI_PORT:-3010}:3000"]
+    healthcheck: *health
+
   web:
     build: ./web
     environment:
@@ -84,5 +96,7 @@ services:
       API_RUST_LARAVEL_URL: http://rust-laravel:3000
       API_JAVA_SPRING_URL: http://java-spring:3000
       API_CSHARP_ASPNET_URL: http://csharp-aspnet:3000
+      API_RUBY_RAILS_URL: http://ruby-rails:3000
+      API_PYTHON_FASTAPI_URL: http://python-fastapi:3000
     ports: ["127.0.0.1:${WEB_PORT:-3000}:3000"]
     healthcheck: *health
