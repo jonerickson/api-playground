@@ -7,6 +7,10 @@ defmodule Playground.Application do
       Playground.Repo,
       {Ecto.Migrator, repos: [Playground.Repo]},
       {Playground.RateLimit, clean_period: :timer.minutes(1)},
+      # Finch allows 50 connections by default, which would leave callers waiting for one another.
+      {Finch,
+       name: Playground.Finch,
+       pools: %{default: [size: 1024, conn_opts: [transport_opts: [timeout: 5_000]]]}},
       PlaygroundWeb.Endpoint
     ]
 

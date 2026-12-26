@@ -1,9 +1,14 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"log"
+	"net/http"
 	"os"
+	"os/signal"
 	"strconv"
+	"syscall"
 
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
@@ -38,7 +43,20 @@ func main() {
 		log.Fatal(err)
 	}
 
-	log.Fatal(newRouter(db, []byte(secret), limit).Run(":" + env("PORT", "3000")))
+	server := &http.Server{Addr: ":" + env("PORT", "3000"), Handler: newRouter(db, []byte(secret), limit).Handler()}
+	go func() {
+		if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+			log.Fatal(err)
+		}
+	}()
+
+	stopped, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	<-stopped.Done()
+	// Finishes the requests under way first.
+	if err := server.Shutdown(context.Background()); err != nil {
+		log.Fatal(err)
+	}
 }
 
 func env(key, fallback string) string {

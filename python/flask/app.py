@@ -1,7 +1,9 @@
 import json
 import os
+import threading
 from datetime import timedelta
 
+import requests
 from flask import Flask, jsonify, request
 from flask_jwt_extended import JWTManager, create_access_token, get_jwt_identity, jwt_required
 from flask_limiter import Limiter
@@ -14,6 +16,11 @@ from sqlalchemy.engine import Engine
 from werkzeug.exceptions import HTTPException
 
 TOKEN_LIFETIME = timedelta(hours=1)
+UPSTREAM_URL = os.environ["UPSTREAM_URL"]
+PRIMES_BELOW = 100_000
+
+# Alpine gives threads so little stack that deeply nested JSON would crash the process instead of raising an error.
+threading.stack_size(8 * 1024 * 1024)
 
 app = Flask(__name__)
 app.config["JWT_SECRET_KEY"] = os.environ["JWT_SECRET"]
@@ -23,6 +30,8 @@ app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL", "sqlite:///../
 jwt = JWTManager(app)
 db = SQLAlchemy(app)
 ma = Marshmallow(app)
+# Shared, so that requests reuse its connections.
+upstream = requests.Session()
 
 
 @event.listens_for(Engine, "connect")
@@ -75,12 +84,12 @@ class BookSchema(ma.Schema):
 
 
 def read_json():
-    # Forced, because a request without a body has no content type to check.
-    data = request.get_json(force=True)
     try:
+        # Forced, because a request without a body has no content type to check.
+        data = request.get_json(force=True)
         # Python also reads NaN, and text that is not valid Unicode, but neither is JSON.
         json.dumps(data, ensure_ascii=False, allow_nan=False).encode()
-    except ValueError:
+    except (ValueError, RecursionError):
         raise ApiException("The request body is not valid JSON.", 400)
     return data
 
@@ -201,6 +210,52 @@ def delete_book(id):
     db.session.commit()
 
     return "", 204
+
+
+@app.get("/wait")
+@jwt_required()
+def wait():
+    try:
+        response = upstream.get(UPSTREAM_URL, timeout=5, allow_redirects=False)
+        body = response.json() if response.status_code == 200 else None
+    except requests.RequestException:
+        body = None
+
+    message = body.get("message") if isinstance(body, dict) else None
+    if not isinstance(message, str):
+        raise ApiException("The slow service did not answer.", 502)
+    return okay({"message": message})
+
+
+@app.get("/primes")
+@jwt_required()
+def count_primes():
+    marked = [False] * PRIMES_BELOW
+    i = 2
+    while i * i < PRIMES_BELOW:
+        if not marked[i]:
+            for multiple in range(i * i, PRIMES_BELOW, i):
+                marked[multiple] = True
+        i += 1
+
+    count = 0
+    for number in range(2, PRIMES_BELOW):
+        if not marked[number]:
+            count += 1
+
+    return okay({"below": PRIMES_BELOW, "count": count})
+
+
+def book_lines():
+    for number in range(1, 1001):
+        book = {"id": number, "title": f"Book {number}", "author": f"Author {number}"}
+        yield json.dumps(book, separators=(",", ":")) + "\n"
+
+
+@app.get("/stream")
+@jwt_required()
+def stream_books():
+    return app.response_class(book_lines(), mimetype="application/x-ndjson")
 
 
 @jwt.token_verification_loader

@@ -24,6 +24,10 @@ spring:
   sql:
     init:
       mode: always
+  http:
+    clients:
+      connect-timeout: 5s
+      read-timeout: 5s
   web:
     resources:
       add-mappings: false
@@ -31,3 +35,4 @@ spring:
 playground:
   jwt-secret: ${JWT_SECRET}
   rate-limit: ${RATE_LIMIT:100}
+  upstream-url: ${UPSTREAM_URL:http://upstream:3000}

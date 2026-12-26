@@ -13,6 +13,7 @@ var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret));
 
 builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
 builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
+builder.Logging.AddFilter("System.Net.Http.HttpClient", LogLevel.Warning);
 if (builder.Configuration["ACCESS_LOG"] != "off")
 {
     builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Information);
@@ -45,6 +46,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 });
 builder.Services.AddAuthorization();
 builder.Services.AddRequestLimit(limit);
+builder.Services.AddWork(builder.Configuration["UPSTREAM_URL"] ?? "http://upstream:3000");
 
 var app = builder.Build();
 
@@ -74,5 +76,6 @@ app.MapRead("/", () => Envelope.Okay(new
 }));
 app.MapSessions(key);
 app.MapBooks();
+app.MapWork();
 
 app.Run();

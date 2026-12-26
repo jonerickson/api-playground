@@ -4,12 +4,30 @@ x-api: &api
     JWT_SECRET: ${JWT_SECRET:-playground-secret-change-me-please}
     RATE_LIMIT: ${RATE_LIMIT:-100}
     ACCESS_LOG: ${ACCESS_LOG:-on}
+    # How many cores to use. Servers that need a process for each core start that many.
+    CORES: ${CORES:-1}
+    UPSTREAM_URL: http://upstream:3000
+  depends_on:
+    upstream: { condition: service_healthy }
   # The benchmark lifts the limit and gives each API a core of its own instead, as the limit pauses busy ones.
   cpus: ${API_CPUS:-1}
   cpuset: ${API_CPUSET:-}
   mem_limit: 512m
 
 services:
+  # The slow service behind GET /wait. The benchmark keeps it off the cores the API has.
+  upstream:
+    image: node:24-alpine
+    command: ["node", "/server.mjs"]
+    user: node
+    volumes: ["./upstream/server.mjs:/server.mjs:ro"]
+    cpuset: ${UPSTREAM_CPUSET:-}
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/health"]
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
+
   go-gin:
     <<: *api
     build: ./go/gin

@@ -5,6 +5,7 @@ const ApiError = require('./lib/apiError');
 const { login, authenticate } = require('./middleware/auth');
 const { negotiate, methodNotAllowed } = require('./middleware/http');
 const books = require('./routes/books');
+const work = require('./routes/work');
 
 const app = express();
 app.disable('x-powered-by');
@@ -40,6 +41,7 @@ app.route('/me')
   .get(authenticate, (req, res) => res.okay({ logged_in_as: req.username }))
   .all(methodNotAllowed);
 app.use(books);
+app.use(work);
 
 app.use(() => {
   throw new ApiError('The page could not be found.', 404);

@@ -43,7 +43,7 @@ jobs:
           BASE_URL: http://localhost:${{ matrix.port }}
           RATE_LIMIT: 1000000000
       - if: failure()
-        run: docker compose logs ${{ matrix.api }}
+        run: docker compose logs ${{ matrix.api }} upstream
 
   web:
     runs-on: ubuntu-latest

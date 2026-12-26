@@ -1,12 +1,15 @@
+import json
 import os
 import time
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from math import ceil
 from typing import Annotated, Literal
 
+import aiohttp
 import jwt
 from fastapi import APIRouter, Depends, FastAPI, Request, Response
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBasic, HTTPBasicCredentials, HTTPBearer
 from limits import RateLimitItemPerMinute
 from limits.storage import MemoryStorage
@@ -19,6 +22,8 @@ from starlette.exceptions import HTTPException
 
 JWT_SECRET = os.environ["JWT_SECRET"]
 TOKEN_LIFETIME = timedelta(hours=1)
+UPSTREAM_URL = os.environ["UPSTREAM_URL"]
+PRIMES_BELOW = 100_000
 READ = ["GET", "HEAD"]
 
 engine = create_engine(
@@ -89,8 +94,16 @@ def fail(message, status, details=None, headers=None):
     return JSONResponse(body, status, headers)
 
 
+@asynccontextmanager
+async def lifespan(app):
+    # Shared, so that requests reuse its connections. Its usual cap of 100 would leave callers queueing for one.
+    connector = aiohttp.TCPConnector(limit=0)
+    async with aiohttp.ClientSession(connector=connector, timeout=aiohttp.ClientTimeout(total=5)) as upstream:
+        yield {"upstream": upstream}
+
+
 # The contract is in openapi.yaml, so FastAPI's own pages about it are off.
-app = FastAPI(openapi_url=None, redirect_slashes=False)
+app = FastAPI(openapi_url=None, lifespan=lifespan, redirect_slashes=False)
 limiter = FixedWindowRateLimiter(MemoryStorage())
 limit = RateLimitItemPerMinute(int(os.getenv("RATE_LIMIT", "100")))
 
@@ -238,6 +251,50 @@ def delete_book(id: str):
 
 
 app.include_router(books)
+
+
+@app.api_route("/wait", methods=READ)
+async def wait(request: Request, username: Username):
+    try:
+        async with request.state.upstream.get(UPSTREAM_URL, allow_redirects=False) as response:
+            body = await response.json(content_type=None) if response.status == 200 else None
+    except (aiohttp.ClientError, TimeoutError, ValueError):
+        body = None
+
+    message = body.get("message") if isinstance(body, dict) else None
+    if not isinstance(message, str):
+        raise ApiError("The slow service did not answer.", 502)
+    return {"status": "okay", "data": {"message": message}}
+
+
+# Not async, so that it runs in a thread and the event loop can go on answering others.
+@app.api_route("/primes", methods=READ)
+def count_primes(username: Username):
+    marked = [False] * PRIMES_BELOW
+    i = 2
+    while i * i < PRIMES_BELOW:
+        if not marked[i]:
+            for multiple in range(i * i, PRIMES_BELOW, i):
+                marked[multiple] = True
+        i += 1
+
+    count = 0
+    for number in range(2, PRIMES_BELOW):
+        if not marked[number]:
+            count += 1
+
+    return {"status": "okay", "data": {"below": PRIMES_BELOW, "count": count}}
+
+
+class NdjsonResponse(StreamingResponse):
+    media_type = "application/x-ndjson"
+
+
+@app.api_route("/stream", methods=READ, response_class=NdjsonResponse)
+async def stream_books(username: Username):
+    for number in range(1, 1001):
+        book = {"id": number, "title": f"Book {number}", "author": f"Author {number}"}
+        yield json.dumps(book, separators=(",", ":")) + "\n"
 
 
 @app.exception_handler(ApiError)

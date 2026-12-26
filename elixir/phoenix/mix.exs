@@ -23,7 +23,8 @@ defmodule Playground.MixProject do
       {:hammer, "~> 7.6"},
       {:jason, "~> 1.4"},
       {:joken, "~> 2.8"},
-      {:phoenix, "~> 1.8.19"}
+      {:phoenix, "~> 1.8.19"},
+      {:req, "~> 0.7"}
     ]
   end
 end

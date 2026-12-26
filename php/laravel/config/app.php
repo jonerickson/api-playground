@@ -16,12 +16,15 @@ return [
     'name' => env('APP_NAME', 'Laravel'),
 
     /*
-    | What tokens are signed with, and how many requests each client may make in a minute.
+    | What tokens are signed with, and how many requests each client may make in a minute, and
+    | the slow service that GET /wait asks.
     */
 
     'jwt_secret' => env('JWT_SECRET'),
 
     'rate_limit' => (int) env('RATE_LIMIT', 100),
+
+    'upstream_url' => env('UPSTREAM_URL'),
 
     /*
     |--------------------------------------------------------------------------

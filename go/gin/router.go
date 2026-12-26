@@ -50,6 +50,10 @@ func newRouter(db *gorm.DB, secret []byte, limit int) *gin.Engine {
 	private.PUT("/books/:id", books.update)
 	private.DELETE("/books/:id", books.destroy)
 
+	private.Match(read, "/wait", wait(env("UPSTREAM_URL", "")))
+	private.Match(read, "/primes", primes)
+	private.Match(read, "/stream", stream)
+
 	return router
 }
 

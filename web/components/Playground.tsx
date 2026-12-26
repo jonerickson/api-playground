@@ -209,7 +209,7 @@ export default function Playground() {
     if (sending || lanes.length === 0) return;
     const ask = (id: LanguageId) =>
       send(id, endpoint.method, path, { body: endpoint.body ? body : undefined, signedIn }).catch(
-        (): Reply => ({ status: 0, ms: 0, headers: [], body: "The playground server did not answer." }),
+        (): Reply => ({ status: 0, ms: 0, headers: [], body: "The playground server did not answer, or the answer broke off." }),
       );
 
     setReplies({});
@@ -301,7 +301,7 @@ export default function Playground() {
           <form
             ref={form}
             onSubmit={submit}
-            className="flex min-w-0 flex-col gap-6 lg:justify-center lg:gap-[clamp(0.75rem,2.6svh,2.25rem)]"
+            className="flex min-w-0 flex-col gap-6 lg:justify-center lg:gap-[clamp(0.75rem,2.6svh,2.25rem)] lg:short:gap-[2svh]"
           >
             <div>
               <h1 className="type-display text-[clamp(1.75rem,3.3vw,3.4rem)] lg:text-[clamp(1.75rem,min(3.3vw,6.2svh),3.5rem)] lg:whitespace-nowrap">
@@ -309,7 +309,7 @@ export default function Playground() {
                 <br />
                 every language
               </h1>
-              <p className="mt-4 max-w-md text-muted short:mt-3 short:text-sm short:max-xl:hidden shorter:hidden">
+              <p className="mt-4 max-w-md text-muted short:mt-3 short:max-w-none short:text-sm short:max-xl:hidden shorter:hidden">
                 The same books API in {list.format([...new Set(languages.map(({ name }) => name))])}. Send one request
                 through all of them and see where the answers differ.
               </p>
