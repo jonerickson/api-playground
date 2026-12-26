@@ -43,6 +43,14 @@ export function consensus(replies: Reply[]): Reply | null {
   return largest && largest.length > 1 ? largest[0] : null;
 }
 
+/** Sorts replies into those that say the same, largest group first and any without an answer last. */
+export function group<T extends { reply: Reply }>(entries: T[]): { key: string; members: T[] }[] {
+  const kind = (reply: Reply) => (!answered(reply) ? "none" : limited(reply) ? "limited" : signature(reply));
+  const groups = [...Map.groupBy(entries, ({ reply }) => kind(reply))].map(([key, members]) => ({ key, members }));
+  const last = ({ members }: { members: T[] }) => Number(!comparable(members[0].reply));
+  return groups.sort((a, b) => last(a) - last(b) || b.members.length - a.members.length);
+}
+
 export const agrees = (reply: Reply, common: Reply) => signature(reply) === signature(common);
 
 /** The reply's lines, marked where they differ from the common answer or leave out part of it. */

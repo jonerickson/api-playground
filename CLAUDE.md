@@ -39,6 +39,7 @@ Its folder is `{language}/{framework}/` and its id is `{language}-{framework}`, 
 
 - [ ] `compose.yaml`: a service using `<<: *api`, the shared environment, a `127.0.0.1:${{LANGUAGE}_{FRAMEWORK}_PORT:-300x}` port and the health check. Also `API_{LANGUAGE}_{FRAMEWORK}_URL` under `web`.
 - [ ] `web/lib/languages.ts`: id, name, framework and port. Keep frameworks in one language together.
+- [ ] `web/lib/icons.ts`: for a new framework, its logo's path from simpleicons.org, or `null` if it has none.
 - [ ] `web/scripts/source.mjs`: the code to show for each request, then `cd web && npm run source`. A new language also needs its highlight.js grammar in `web/components/Source.tsx`.
 - [ ] `web/app/globals.css`: for a new language, a `--lang-{language}` colour for light and dark. Frameworks share their language's colour. Keep existing colours as they are, and check the new one is distinguishable from its neighbours for colour-blind readers. Nine languages is about as many as colour can tell apart, so prefer another framework in a language that is already here.
 - [ ] `bench/run.mjs`: an entry in `apis` with a spare host port, the container port and a command that prints the version.

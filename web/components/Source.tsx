@@ -9,6 +9,7 @@ import plaintext from "highlight.js/lib/languages/plaintext";
 import python from "highlight.js/lib/languages/python";
 import ruby from "highlight.js/lib/languages/ruby";
 import rust from "highlight.js/lib/languages/rust";
+import FrameworkIcon from "@/components/FrameworkIcon";
 import source from "@/data/source.json";
 import type { Endpoint } from "@/lib/endpoints";
 import { colour, type Language } from "@/lib/languages";
@@ -40,8 +41,11 @@ export default function Source({ lanes, endpoint }: { lanes: Language[]; endpoin
           <article key={id} className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-surface">
             <div className="h-[3px]" style={{ background: colour(id) }} />
             <header className="type-data flex items-baseline justify-between gap-4 border-b border-line px-4 py-3">
-              <h3 className="font-semibold">
-                {name} <span className="text-sm font-normal text-muted">{framework}</span>
+              <h3 className="flex items-center gap-2 font-semibold">
+                <FrameworkIcon framework={framework} />
+                <span>
+                  {name} <span className="text-sm font-normal text-muted">{framework}</span>
+                </span>
               </h3>
               <p className="shrink-0 text-xs text-muted">{lines === 1 ? "1 line" : `${lines} lines`}</p>
             </header>

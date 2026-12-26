@@ -1,5 +1,6 @@
 "use client";
 
+import FrameworkIcon from "@/components/FrameworkIcon";
 import { useEffect, useRef, useState } from "react";
 import { colour, type Language, type LanguageId } from "@/lib/languages";
 import { useReducedMotion } from "@/lib/motion";
@@ -139,9 +140,12 @@ export default function Stream({ measured, rates, format }: Props) {
       >
         {measured.map(({ id, name, framework }) => (
           <li key={id} className="border-b border-line last:border-0">
-            <div className="mx-auto grid max-w-[100rem] grid-cols-[1fr_auto] items-center gap-x-6 px-4 py-3 sm:px-8 md:grid-cols-[11rem_minmax(0,1fr)_minmax(11rem,auto)] md:py-0">
-              <p className="type-data">
-                <span className="font-semibold">{name}</span> <span className="text-sm text-muted">{framework}</span>
+            <div className="mx-auto grid max-w-[100rem] grid-cols-[1fr_auto] items-center gap-x-6 px-4 py-3 sm:px-8 md:grid-cols-[13rem_minmax(0,1fr)_minmax(11rem,auto)] md:py-0">
+              <p className="type-data flex items-center gap-2.5">
+                <FrameworkIcon framework={framework} className="size-4.5" />
+                <span>
+                  <span className="font-semibold">{name}</span> <span className="text-sm text-muted">{framework}</span>
+                </span>
               </p>
               <canvas
                 aria-hidden

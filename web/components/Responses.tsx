@@ -1,11 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import FrameworkIcon from "@/components/FrameworkIcon";
 import RetryTimer from "@/components/RetryTimer";
 import Segmented from "@/components/Segmented";
 import type { Reply } from "@/lib/client";
-import { agrees, answered, comparable, compareLines, limited, type Line as LineOfReply } from "@/lib/compare";
+import { agrees, answered, comparable, compareLines, group, limited, type Line as LineOfReply } from "@/lib/compare";
 import type { Endpoint } from "@/lib/endpoints";
 import { colour, type Language, type LanguageId } from "@/lib/languages";
 
@@ -14,7 +14,11 @@ const Source = dynamic(() => import("@/components/Source"), {
   loading: () => <p className="mt-5 text-muted">Loading the code</p>,
 });
 
+export type View = "body" | "headers" | "source";
+
 type Props = {
+  view: View;
+  onView: (view: View) => void;
   endpoint: Endpoint;
   lanes: Language[];
   replies: Partial<Record<LanguageId, Reply>>;
@@ -23,14 +27,19 @@ type Props = {
   note?: string;
 };
 
-export default function Responses({ endpoint, lanes, replies, common, compared, note }: Props) {
-  const [view, setView] = useState("body");
-  const empty = lanes.every(({ id }) => !replies[id]);
+export default function Responses({ view, onView, endpoint, lanes, replies, common, compared, note }: Props) {
+  const received = lanes.flatMap((language) => {
+    const reply = replies[language.id];
+    return reply ? [{ language, reply }] : [];
+  });
+  // Every API sends its own headers, so only bodies are worth putting together.
+  const groups =
+    view === "body" ? group(received) : received.map((member) => ({ key: member.language.id, members: [member] }));
 
   return (
     <section aria-labelledby="responses">
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
-        <h2 id="responses" className="type-display text-2xl">
+        <h2 id="responses" className="type-display scroll-mt-6 text-2xl">
           {view === "source" ? "Source" : "Responses"}
         </h2>
         <Segmented
@@ -41,7 +50,7 @@ export default function Responses({ endpoint, lanes, replies, common, compared, 
             { value: "headers", label: "Headers" },
             { value: "source", label: "Source" },
           ]}
-          onChange={setView}
+          onChange={(value) => onView(value as View)}
         />
       </div>
       {view === "source" ? (
@@ -55,8 +64,10 @@ export default function Responses({ endpoint, lanes, replies, common, compared, 
           </p>
           <Source lanes={lanes} endpoint={endpoint} />
         </>
-      ) : empty ? (
-        <p className="mt-4 text-muted">Send the request and each API&apos;s answer appears here, side by side.</p>
+      ) : received.length === 0 ? (
+        <p className="mt-4 text-muted">
+          Send the request and the answers appear here, with the ones that match put together.
+        </p>
       ) : (
         <>
           <p className="mt-3 text-sm text-muted">
@@ -68,16 +79,9 @@ export default function Responses({ endpoint, lanes, replies, common, compared, 
               </>
             )}
           </p>
-          <div className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,18.5rem),1fr))] gap-3">
-            {lanes.map((language) => (
-              <Response
-                key={language.id}
-                language={language}
-                reply={replies[language.id]}
-                common={common}
-                compared={compared}
-                view={view}
-              />
+          <div className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,18.5rem),1fr))] items-start gap-3">
+            {groups.map(({ key, members }) => (
+              <Response key={key} members={members} common={common} compared={compared} view={view} />
             ))}
           </div>
         </>
@@ -86,60 +90,95 @@ export default function Responses({ endpoint, lanes, replies, common, compared, 
   );
 }
 
+type Member = { language: Language; reply: Reply };
+
 type ResponseProps = {
-  language: Language;
-  reply?: Reply;
+  /** The APIs that gave this answer. */
+  members: Member[];
   common: Reply | null;
   compared: boolean;
-  view: string;
+  view: View;
 };
 
-function Response({ language: { id, name, framework }, reply, common, compared, view }: ResponseProps) {
+function Response({ members, common, compared, view }: ResponseProps) {
+  const [{ language, reply }] = members;
+  const shared = members.length > 1;
+
   function comparison() {
-    if (!reply) return "Waiting for its turn";
-    if (!answered(reply)) return "No answer";
+    if (!answered(reply)) return shared ? "Did not answer" : "No answer";
     if (limited(reply)) {
+      const retryAt = Math.max(...members.map((member) => member.reply.retryAt ?? 0));
       return (
         <>
-          Rate limited{reply.retryAt !== undefined && <>, <RetryTimer key={reply.retryAt} at={reply.retryAt} /></>}
+          Rate limited
+          {retryAt > 0 && (
+            <>
+              , <RetryTimer key={retryAt} at={retryAt} />
+            </>
+          )}
         </>
       );
     }
-    if (!compared) return `Status ${reply.status}`;
-    if (!common) return `Status ${reply.status}, no two answers match`;
+    if (!compared || !common || (shared && agrees(reply, common))) return `Status ${reply.status}`;
     return `Status ${reply.status}, ${agrees(reply, common) ? "same as most" : "differs from most"}`;
   }
 
   return (
     <article className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-surface">
-      <div className="h-[3px]" style={{ background: colour(id) }} />
+      <div className="flex h-[3px]">
+        {members.map(({ language: { id } }) => (
+          <span key={id} className="flex-1" style={{ background: colour(id) }} />
+        ))}
+      </div>
       <header className="type-data border-b border-line px-4 py-3">
-        <h3 className="font-semibold">
-          {name} <span className="text-sm font-normal text-muted">{framework}</span>
+        <h3 className="flex items-center gap-2 font-semibold">
+          {shared ? (
+            `${members.length} APIs${comparable(reply) ? " gave this answer" : ""}`
+          ) : (
+            <>
+              <FrameworkIcon framework={language.framework} />
+              <span>
+                {language.name} <span className="text-sm font-normal text-muted">{language.framework}</span>
+              </span>
+            </>
+          )}
         </h3>
         <p className="mt-1 text-xs text-muted">{comparison()}</p>
-      </header>
-      {reply &&
-        (view === "headers" ? (
-          <dl className="type-data max-h-[28rem] overflow-auto px-4 py-3 text-xs leading-5" tabIndex={0}>
-            {reply.headers.map(([header, value]) => (
-              <div key={header} className="mb-2">
-                <dt className="text-muted">{header}</dt>
-                <dd className="break-all">{value}</dd>
-              </div>
+        {shared && (
+          <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs">
+            {members.map(({ language: { id, name, framework } }) => (
+              <li key={id} className="flex items-center gap-1.5 whitespace-nowrap">
+                <span aria-hidden style={{ color: colour(id) }}>
+                  <FrameworkIcon framework={framework} className="size-3.5" />
+                </span>
+                <span>
+                  {name} <span className="text-muted">{framework}</span>
+                </span>
+              </li>
             ))}
-          </dl>
-        ) : reply.body ? (
-          <pre className="type-data max-h-[28rem] overflow-auto py-3 text-[0.8125rem] leading-6" tabIndex={0}>
-            <code className="block w-fit min-w-full">
-              {compareLines(reply, compared && comparable(reply) ? common : null).map((line, index) => (
-                <Line key={index} {...line} />
-              ))}
-            </code>
-          </pre>
-        ) : (
-          <p className="px-4 py-3 text-sm text-muted">The response has no body.</p>
-        ))}
+          </ul>
+        )}
+      </header>
+      {view === "headers" ? (
+        <dl className="type-data max-h-[28rem] overflow-auto px-4 py-3 text-xs leading-5" tabIndex={0}>
+          {reply.headers.map(([header, value]) => (
+            <div key={header} className="mb-2">
+              <dt className="text-muted">{header}</dt>
+              <dd className="break-all">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : reply.body ? (
+        <pre className="type-data max-h-[28rem] overflow-auto py-3 text-[0.8125rem] leading-6" tabIndex={0}>
+          <code className="block w-fit min-w-full">
+            {compareLines(reply, compared && comparable(reply) ? common : null).map((line, index) => (
+              <Line key={index} {...line} />
+            ))}
+          </code>
+        </pre>
+      ) : (
+        <p className="px-4 py-3 text-sm text-muted">The response has no body.</p>
+      )}
     </article>
   );
 }

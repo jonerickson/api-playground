@@ -1,5 +1,6 @@
 "use client";
 
+import FrameworkIcon from "@/components/FrameworkIcon";
 import { Tooltip } from "radix-ui";
 import { useMemo, useState, type ReactNode } from "react";
 import Segmented from "@/components/Segmented";
@@ -50,14 +51,17 @@ export default function BenchmarkCharts({ benchmarks, measured }: { benchmarks: 
 }
 
 /** A row of a chart. Pointing at it, or moving focus to it, shows its exact values. */
-function Row({ name, framework, details, children }: { name: string; framework: string; details: string; children: ReactNode }) {
+function Row({ name, framework, details, children }: { name: string; framework: Language["framework"]; details: string; children: ReactNode }) {
   return (
     <li>
       <Tooltip.Root>
         <Tooltip.Trigger asChild>
-          <div tabIndex={0} className="grid grid-cols-[6.5rem_1fr] items-center gap-3 rounded-sm py-1.5">
-            <span className="type-data text-sm leading-tight">
-              {name} <span className="block text-xs text-muted">{framework}</span>
+          <div tabIndex={0} className="grid grid-cols-[7.75rem_1fr] items-center gap-3 rounded-sm py-1.5">
+            <span className="type-data flex items-center gap-2 text-sm leading-tight">
+              <FrameworkIcon framework={framework} />
+              <span>
+                {name} <span className="block text-xs text-muted">{framework}</span>
+              </span>
             </span>
             {children}
           </div>
@@ -204,6 +208,7 @@ function Table({ title, measured, results }: ChartProps & { title: string }) {
               <tr key={id} className="border-b border-line">
                 <th scope="row" className="py-2.5 text-left font-semibold">
                   <span className="mr-2.5 inline-block size-2 rounded-full" style={{ background: colour(id) }} />
+                  <FrameworkIcon framework={framework} className="mr-2 inline-block size-4 align-[-0.15em]" />
                   {name} <span className="font-normal text-muted">{framework}</span>
                 </th>
                 <td>{number(result.rps)}</td>

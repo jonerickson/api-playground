@@ -31,11 +31,11 @@ Send one request through all of them, see where the answers differ, and measure 
 ## What you can do
 
 - **Compare answers.** Pick a request, send it to all twelve, and any answer that differs is highlighted.
-- **Feel the speed.** Send it 25 times and watch each API's p50 and p99 build up.
+- **Feel the speed.** Send it 25 times and watch each API's p50 and p99 build up, then replay the race in slow motion.
 - **Read the code.** See the handler behind each answer, side by side.
 - **Benchmark them.** Load-test every API under the same conditions with one command.
 
-<img alt="The Source tab: the Go code that reads a book, in Gin and in Laravel, side by side" src="docs/source-dark.webp">
+<img alt="The Source tab: the code that reads a book in each API, side by side" src="docs/source-dark.webp">
 
 ## The APIs
 
