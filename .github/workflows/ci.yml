@@ -23,6 +23,11 @@ jobs:
           - { api: rust-laravel, port: 3006 }
           - { api: java-spring, port: 3007 }
           - { api: csharp-aspnet, port: 3008 }
+          - { api: ruby-rails, port: 3009 }
+          - { api: python-fastapi, port: 3010 }
+          - { api: elixir-phoenix, port: 3011 }
+          - { api: javascript-hono, port: 3012 }
+          - { api: php-symfony, port: 3013 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,6 +37,11 @@ jobs:
       - run: node --test conformance/books.test.mjs
         env:
           BASE_URL: http://localhost:${{ matrix.port }}
+      - name: Again without the rate limit, which allows a test of many requests at once
+        run: docker compose up -d --wait ${{ matrix.api }} && node --test conformance/books.test.mjs
+        env:
+          BASE_URL: http://localhost:${{ matrix.port }}
+          RATE_LIMIT: 1000000000
       - if: failure()
         run: docker compose logs ${{ matrix.api }}
 

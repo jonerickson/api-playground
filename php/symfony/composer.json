@@ -1,0 +1,38 @@
+{
+    "$schema": "https://getcomposer.org/schema.json",
+    "name": "api-playground/php-symfony",
+    "type": "project",
+    "description": "The books API, in PHP with Symfony.",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4",
+        "ext-apcu": "*",
+        "doctrine/doctrine-bundle": "^3.4",
+        "doctrine/doctrine-migrations-bundle": "^4.0",
+        "doctrine/orm": "^3.8",
+        "firebase/php-jwt": "^7.3.1",
+        "symfony/console": "^8.2",
+        "symfony/framework-bundle": "^8.2",
+        "symfony/lock": "^8.2",
+        "symfony/rate-limiter": "^8.2",
+        "symfony/runtime": "^8.2",
+        "symfony/security-bundle": "^8.2",
+        "symfony/validator": "^8.2",
+        "symfony/yaml": "^8.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "preferred-install": "dist",
+        "sort-packages": true,
+        "allow-plugins": {
+            "symfony/runtime": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

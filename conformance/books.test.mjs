@@ -202,6 +202,7 @@ test('refuses bodies that are not valid JSON', async () => {
     'cut short': '{"title":',
     empty: '',
     'followed by something else': '{"title":"a","author":"b"} x',
+    'with a value JSON does not have': '{"title":"a","author":"b","price":NaN}',
     'with half a character escaped': '{"title":"\\ud800","author":"b"}',
     'that is not UTF-8': Buffer.concat([Buffer.from('{"title":"'), Buffer.of(0xff), Buffer.from('","author":"b"}')]),
   };
@@ -214,8 +215,10 @@ test('refuses bodies that are not valid JSON', async () => {
 });
 
 test('answers many writes at once', async () => {
-  const books = await Promise.all(Array.from({ length: 6 }, (_, n) => createBook({ title: `Book ${n}`, author: 'x' })));
-  assert.equal(new Set(books.map(({ id }) => id)).size, 6);
+  // Far more than the threads and database connections any API has, when the rate limit is out of the way.
+  const count = Number((await call('GET', '/')).headers.get('x-ratelimit-limit')) > 1000 ? 300 : 6;
+  const books = await Promise.all(Array.from({ length: count }, (_, n) => createBook({ title: `Book ${n}`, author: 'x' })));
+  assert.equal(new Set(books.map(({ id }) => id)).size, count);
   const deleted = await Promise.all(books.map(({ id }) => call('DELETE', `/books/${id}`)));
   assert.ok(deleted.every(({ status }) => status === 204));
 });

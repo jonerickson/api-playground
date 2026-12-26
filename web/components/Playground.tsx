@@ -1,20 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import BookNumber from "@/components/BookNumber";
+import CommandMenu, { type Command } from "@/components/CommandMenu";
 import Detectors from "@/components/Detectors";
 import Prism from "@/components/Prism";
 import RequestPanel from "@/components/RequestPanel";
-import Responses from "@/components/Responses";
+import Responses, { type View } from "@/components/Responses";
+import ResponsesBelow from "@/components/ResponsesBelow";
 import Segmented from "@/components/Segmented";
 import Toggle from "@/components/Toggle";
 import { send, type Reply } from "@/lib/client";
 import { agrees, answered, comparable, consensus, limited } from "@/lib/compare";
 import { endpoints, type Endpoint } from "@/lib/endpoints";
 import { colour, label, languages, type LanguageId } from "@/lib/languages";
+import { useReducedMotion } from "@/lib/motion";
 import { rank } from "@/lib/order";
 import type { Beam } from "@/lib/prism";
+import { createRace, landing, LENGTH, slowdown, type Race } from "@/lib/race";
 import { percentile } from "@/lib/scale";
+import { play } from "@/lib/sound";
+import { toggleTheme } from "@/lib/theme";
 
 const pretty = (endpoint: Endpoint) => (endpoint.body ? JSON.stringify(endpoint.body, null, 2) : "");
 const everyId = languages.map(({ id }) => id);
@@ -60,6 +67,14 @@ export default function Playground() {
   const [waiting, setWaiting] = useState<Waiting>(null);
   const [repeat, setRepeat] = useState(REPEATS[0]);
   const [round, setRound] = useState(1);
+  /** What each API took in the latest press, or its median if that press repeated the request. */
+  const [results, setResults] = useState<Race["times"]>({});
+  const [race, setRace] = useState<Race | null>(null);
+  const [sound, setSound] = useState(false);
+  const [view, setView] = useState<View>("body");
+  const [menu, setMenu] = useState(false);
+  const hush = useRef<() => void>(undefined);
+  const still = useReducedMotion();
   const stage = useRef<HTMLElement>(null);
   const form = useRef<HTMLFormElement>(null);
 
@@ -77,15 +92,115 @@ export default function Playground() {
     [chosen, replies, waiting, order],
   );
 
+  const racers = Object.fromEntries(
+    lanes.flatMap(({ id }) => (results[id] === undefined ? [] : [[id, results[id]]])),
+  ) as Race["times"];
+  const canReplay = !still && !sending && Object.keys(racers).length > 1;
+
+  const note = (id: LanguageId) => everyId.indexOf(id);
+
+  function stopReplay() {
+    hush.current?.();
+    setRace(null);
+  }
+
+  function replay() {
+    const next = createRace(racers);
+    setRace(next);
+    if (!sound) return;
+    hush.current = play(
+      lanes.flatMap(({ id }) => {
+        const ms = racers[id];
+        return ms === undefined ? [] : [{ note: note(id), after: landing(next, ms) }];
+      }),
+    );
+  }
+
+  useEffect(() => {
+    if (!race) return;
+    const timer = setTimeout(() => setRace(null), race.start + LENGTH - performance.now());
+    return () => clearTimeout(timer);
+  }, [race]);
+
+  function changeSound(on: boolean) {
+    setSound(on);
+    // Turning it on plays a note, to show how loud it is.
+    if (on) play([{ note: 0, after: 0 }]);
+    else hush.current?.();
+  }
+
+  const onShortcut = useEffectEvent((event: KeyboardEvent) => {
+    if (!event.metaKey && !event.ctrlKey) return;
+    if (event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      setMenu(!menu);
+    } else if (event.key === "Enter" && !menu) {
+      event.preventDefault();
+      form.current?.requestSubmit();
+    }
+  });
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => onShortcut(event);
+    window.addEventListener("keydown", listen);
+    return () => window.removeEventListener("keydown", listen);
+  }, []);
+
+  const toStage = () => stage.current?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "nearest" });
+  const show = (next: View) => () => {
+    setView(next);
+    document.getElementById("responses")?.scrollIntoView({ behavior: still ? "auto" : "smooth" });
+  };
+  const commands: Command[] = [
+    ...(sending || lanes.length === 0
+      ? []
+      : [
+          {
+            label: "Send the request",
+            hint: `${endpoint.method} ${path}`,
+            run: () => {
+              toStage();
+              form.current?.requestSubmit();
+            },
+          },
+        ]),
+    ...(canReplay
+      ? [
+          {
+            label: "Replay in slow motion",
+            run: () => {
+              toStage();
+              replay();
+            },
+          },
+        ]
+      : []),
+    ...(sending
+      ? []
+      : endpoints.map((option) => ({
+          label: option.label,
+          hint: `${option.method} ${option.path}`,
+          run: () => choose(option.label),
+        }))),
+    { label: "Show the source", run: show("source") },
+    { label: "Show the response bodies", run: show("body") },
+    { label: "Show the response headers", run: show("headers") },
+    { label: byTime ? "Order by language" : "Order fastest first", run: () => setByTime(!byTime) },
+    { label: sound ? "Turn sound off" : "Turn sound on", run: () => changeSound(!sound) },
+    { label: "Switch between light and dark", run: toggleTheme },
+  ];
+
   function choose(chosenLabel: string) {
     const next = endpoints.find((option) => option.label === chosenLabel) ?? endpoints[0];
     setEndpoint(next);
     setBody(pretty(next));
     setReplies({});
+    setResults({});
+    stopReplay();
     setRanking(everyId);
   }
 
   function toggle(id: LanguageId) {
+    stopReplay();
     setChosen(chosen.includes(id) ? chosen.filter((other) => other !== id) : [...chosen, id]);
   }
 
@@ -98,6 +213,8 @@ export default function Playground() {
       );
 
     setReplies({});
+    setResults({});
+    stopReplay();
     if (rounds > 1) setWaiting("all");
     let asked = lanes;
     // The race is over this press alone: by the only time, or by the median of repeats.
@@ -117,6 +234,7 @@ export default function Playground() {
         return { ...current, [endpoint.label]: all };
       });
       const results = Object.fromEntries(Object.entries(run).map(([id, all]) => [id, percentile(all, 0.5)]));
+      setResults(results);
       setRanking((current) => rank(current, results));
     };
     for (let next = 1; next <= rounds && asked.length > 0; next++) {
@@ -130,6 +248,7 @@ export default function Playground() {
         place(id, reply);
         if (rounds === 1) {
           record({ [id]: reply });
+          if (sound && comparable(reply)) play([{ note: note(id), after: 0 }]);
         }
       }
       // Repeats are shown a round at a time, because redrawing for every answer would slow the page.
@@ -140,14 +259,19 @@ export default function Playground() {
     setWaiting(null);
   }
 
-  function verdict() {
-    const named = (matches: (reply: Reply) => boolean) =>
-      list.format(lanes.filter(({ id }) => replies[id] && matches(replies[id])).map(label));
+  /** What there is to say, one finding to a line. */
+  function verdict(): string[] {
+    // A long list of names would not fit, and the responses below name every API.
+    const named = (matches: (reply: Reply) => boolean) => {
+      const names = lanes.filter(({ id }) => replies[id] && matches(replies[id])).map(label);
+      return names.length > 2 ? `${names.length} APIs` : list.format(names);
+    };
 
-    if (waiting === "all") return `Sending ${rounds} times to each`;
-    if (waiting) return `Waiting for ${lanes.filter(({ id }) => id === waiting).map(label)}`;
-    if (lanes.length === 0) return "Turn on an API to send to it";
-    if (received.length === 0) return "Ready to send";
+    if (race) return [`Slowed down ${slowdown(race).toLocaleString("en")} times`];
+    if (waiting === "all") return [`Sending ${rounds} times to each`];
+    if (waiting) return [`Waiting for ${lanes.filter(({ id }) => id === waiting).map(label)}`];
+    if (lanes.length === 0) return ["Turn on an API to send to it"];
+    if (received.length === 0) return ["Ready to send"];
     const replied = received.filter(comparable).length;
     const silent = named((reply) => !answered(reply));
     const turnedAway = named(limited);
@@ -160,39 +284,36 @@ export default function Playground() {
     else if (common) findings.push(`${silent || turnedAway ? "The other" : "All"} ${replied} answers match`);
     else if (replied > 1) findings.push("No two answers match");
     else if (replied === 1) findings.push(`${named(comparable)} answered`);
-    return findings.join(". ");
+    return findings;
   }
 
   return (
     <>
       <section ref={stage} aria-label="Request" className="relative">
         {/* The light runs the full width of the window, past the edges of the layout. */}
-        <div className="pointer-events-none absolute inset-y-0 left-1/2 w-screen -translate-x-1/2 [mask-image:linear-gradient(transparent,#000_4rem,#000_calc(100%-4rem),transparent)]">
-          <Prism stage={stage} beams={beams} sending={sending} />
+        <div className="pointer-events-none absolute inset-y-0 left-1/2 w-screen -translate-x-1/2 max-lg:hidden [mask-image:linear-gradient(transparent,#000_4rem,#000_calc(100%-4rem),transparent)]">
+          <Prism stage={stage} beams={beams} sending={sending} race={race} />
         </div>
 
-        <div className="relative grid items-center gap-y-0 pt-8 pb-10 lg:min-h-[44rem] lg:grid-cols-[minmax(0,1fr)_minmax(13rem,0.62fr)_minmax(23rem,0.85fr)] lg:pt-20 lg:pb-8">
+        {/* On a wide screen this is as tall as the window below the header, which is 4.75rem, and the prism gets
+            whatever width the two sides do not need. */}
+        <div className="relative grid items-center pt-8 pb-10 max-lg:grid-cols-[minmax(0,1fr)] lg:min-h-[calc(100svh-4.75rem)] lg:grid-cols-[minmax(0,min(35rem,38vw))_minmax(13rem,1fr)_minmax(23rem,min(31.5rem,35vw))] lg:items-stretch lg:pt-[clamp(0.5rem,3svh,3rem)] lg:pb-[clamp(1rem,3svh,3rem)]">
           <form
             ref={form}
             onSubmit={submit}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-                event.preventDefault();
-                form.current?.requestSubmit();
-              }
-            }}
-            className="flex min-w-0 flex-col gap-6 lg:self-stretch"
+            className="flex min-w-0 flex-col gap-6 lg:justify-center lg:gap-[clamp(0.75rem,2.6svh,2.25rem)]"
           >
             <div>
-              <h1 className="type-display text-[clamp(1.75rem,3.3vw,3.4rem)]">
+              <h1 className="type-display text-[clamp(1.75rem,3.3vw,3.4rem)] lg:text-[clamp(1.75rem,min(3.3vw,6.2svh),3.5rem)] lg:whitespace-nowrap">
                 One request,
                 <br />
                 every language
               </h1>
-              <p className="mt-4 max-w-md text-muted">
+              <p className="mt-4 max-w-md text-muted short:mt-3 short:text-sm short:max-xl:hidden shorter:hidden">
                 The same books API in {list.format([...new Set(languages.map(({ name }) => name))])}. Send one request
                 through all of them and see where the answers differ.
               </p>
+              <CommandMenu open={menu} onOpen={setMenu} commands={commands} />
             </div>
 
             <Segmented
@@ -210,16 +331,7 @@ export default function Playground() {
               <span className="font-bold">{endpoint.method}</span>
               <span className="flex min-w-0 flex-1 items-center overflow-hidden">
                 {before}
-                {after !== undefined && (
-                  <input
-                    aria-label="Book number"
-                    value={bookId}
-                    onChange={(event) => setBookId(event.target.value)}
-                    disabled={sending}
-                    size={Math.max(bookId.length, 2)}
-                    className="min-w-0 rounded-sm border-b-2 border-ink bg-line/60 px-1.5 py-0.5 -outline-offset-2"
-                  />
-                )}
+                {after !== undefined && <BookNumber value={bookId} onChange={setBookId} disabled={sending} />}
               </span>
               <button
                 disabled={sending || lanes.length === 0}
@@ -266,25 +378,30 @@ export default function Playground() {
             />
           </form>
 
-          {/* On a narrow screen the prism stands to the left of the detectors instead of between the columns. */}
-          <div className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-center pt-14 lg:contents">
-            <div data-prism className="h-24 lg:h-56" />
-            <Detectors
-              beams={beams}
-              order={order}
-              byTime={byTime}
-              onByTime={setByTime}
-              replies={replies}
-              times={times[endpoint.label] ?? {}}
-              verdict={verdict()}
-              sending={sending}
-              onToggle={toggle}
-            />
-          </div>
+          {/* A narrow screen has no room for the light, so it goes without. */}
+          <div data-prism className="self-center max-lg:hidden lg:h-[clamp(10rem,30svh,22rem)]" />
+          <Detectors
+            beams={beams}
+            order={order}
+            byTime={byTime}
+            onByTime={setByTime}
+            replies={replies}
+            times={times[endpoint.label] ?? {}}
+            verdict={verdict()}
+            sending={sending}
+            onToggle={toggle}
+            race={race}
+            onReplay={race ? stopReplay : canReplay ? replay : undefined}
+            sound={sound}
+            onSound={changeSound}
+          />
         </div>
       </section>
 
+      <ResponsesBelow received={received.filter(answered).length} onShow={show(view)} />
       <Responses
+        view={view}
+        onView={setView}
         endpoint={endpoint}
         lanes={lanes}
         replies={replies}

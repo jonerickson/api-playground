@@ -78,9 +78,9 @@ def read_json():
     # Forced, because a request without a body has no content type to check.
     data = request.get_json(force=True)
     try:
-        # Python reads text that is not valid Unicode, but cannot store it.
-        json.dumps(data, ensure_ascii=False).encode()
-    except UnicodeEncodeError:
+        # Python also reads NaN, and text that is not valid Unicode, but neither is JSON.
+        json.dumps(data, ensure_ascii=False, allow_nan=False).encode()
+    except ValueError:
         raise ApiException("The request body is not valid JSON.", 400)
     return data
 

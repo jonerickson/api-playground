@@ -1,0 +1,6 @@
+security:
+    firewalls:
+        api:
+            pattern: ^/(me|books)
+            stateless: true
+            custom_authenticators: [App\Security\TokenAuthenticator]

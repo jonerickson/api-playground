@@ -56,6 +56,17 @@ const pieces = {
     "Who is signed in": [["app.js", "app.route('/me')"]],
     "About this API": [["app.js", "app.route('/')"]],
   },
+  "javascript-hono": {
+    "List books": [["src/books.js", "app.get('/books',"]],
+    "Read a book": [["src/books.js", "app.get('/books/:id'", "function findBook("]],
+    "Add a book": [["src/books.js", "app.post('/books'", "const text =", "const Book =", "function validate("]],
+    "Change a book": [
+      ["src/books.js", "app.put('/books/:id'", "const text =", "const Book =", "function validate(", "function findBook("],
+    ],
+    "Delete a book": [["src/books.js", "app.delete('/books/:id'", "function findBook("]],
+    "Who is signed in": [["src/index.js", "app.get('/me'"]],
+    "About this API": [["src/index.js", "app.get('/',"]],
+  },
   "python-flask": {
     "List books": [["app.py", "def get_books("]],
     "Read a book": [["app.py", "def get_book_by_id(", "def find_book("]],
@@ -63,6 +74,15 @@ const pieces = {
     "Change a book": [
       ["app.py", "def update_book(", "class BookSchema(", "def validated(", "def read_json(", "def find_book("],
     ],
+    "Delete a book": [["app.py", "def delete_book(", "def find_book("]],
+    "Who is signed in": [["app.py", "def me("]],
+    "About this API": [["app.py", "def index("]],
+  },
+  "python-fastapi": {
+    "List books": [["app.py", "def get_books("]],
+    "Read a book": [["app.py", "def get_book(", "def find_book("]],
+    "Add a book": [["app.py", "def create_book(", "Text = Annotated", "class NewBook(", "def validated("]],
+    "Change a book": [["app.py", "def update_book(", "Text = Annotated", "class BookChanges(", "def validated(", "def find_book("]],
     "Delete a book": [["app.py", "def delete_book(", "def find_book("]],
     "Who is signed in": [["app.py", "def me("]],
     "About this API": [["app.py", "def index("]],
@@ -81,6 +101,15 @@ const pieces = {
     "Delete a book": [["app/Http/Controllers/BookController.php", "function destroy("]],
     "Who is signed in": [["app/Http/Controllers/AuthController.php", "function show("]],
     "About this API": [["routes/api.php", "Route::get('/',"]],
+  },
+  "php-symfony": {
+    "List books": [["src/Controller/BookController.php", "function index("]],
+    "Read a book": [["src/Controller/BookController.php", "function show(", "function find("]],
+    "Add a book": [["src/Controller/BookController.php", "function create("], ["src/BookInput.php", "function read("]],
+    "Change a book": [["src/Controller/BookController.php", "function update(", "function find("], ["src/BookInput.php", "function read("]],
+    "Delete a book": [["src/Controller/BookController.php", "function delete(", "function find("]],
+    "Who is signed in": [["src/Controller/SessionController.php", "function me("]],
+    "About this API": [["src/Controller/SessionController.php", "function about("]],
   },
   "rust-laravel": {
     "List books": [["src/http/handlers/books.rs", "fn index("]],
@@ -126,6 +155,41 @@ const pieces = {
     "Who is signed in": [["Sessions.cs", 'app.MapRead("/me"']],
     "About this API": [["Program.cs", 'app.MapRead("/",']],
   },
+  "ruby-rails": {
+    "List books": [["app/controllers/books_controller.rb", "def index"]],
+    "Read a book": [["app/controllers/books_controller.rb", "def show", "def find_book"]],
+    "Add a book": [
+      ["app/controllers/books_controller.rb", "def create", "def book_params"],
+      ["app/models/book.rb", "class Book"],
+    ],
+    "Change a book": [
+      ["app/controllers/books_controller.rb", "def update", "def find_book", "def book_params"],
+      ["app/models/book.rb", "class Book"],
+    ],
+    "Delete a book": [["app/controllers/books_controller.rb", "def destroy", "def find_book"]],
+    "Who is signed in": [["app/controllers/sessions_controller.rb", "def show"]],
+    "About this API": [["app/controllers/sessions_controller.rb", "def about"]],
+  },
+  "elixir-phoenix": {
+    "List books": [["lib/playground_web/controllers/book_controller.ex", "def index("], ["lib/playground/books.ex", "def list,"]],
+    "Read a book": [["lib/playground_web/controllers/book_controller.ex", "def show("], ["lib/playground/books.ex", "def find("]],
+    "Add a book": [
+      ["lib/playground_web/controllers/book_controller.ex", "def create(", "defp parse("],
+      ["lib/playground/books.ex", "def create("],
+      ["lib/playground/book.ex", "def changeset("],
+    ],
+    "Change a book": [
+      ["lib/playground_web/controllers/book_controller.ex", "def update(", "defp parse("],
+      ["lib/playground/books.ex", "def find(", "def update("],
+      ["lib/playground/book.ex", "def changeset("],
+    ],
+    "Delete a book": [
+      ["lib/playground_web/controllers/book_controller.ex", "def delete("],
+      ["lib/playground/books.ex", "def find(", "def delete("],
+    ],
+    "Who is signed in": [["lib/playground_web/controllers/session_controller.ex", "def show("]],
+    "About this API": [["lib/playground_web/controllers/session_controller.ex", "def about("]],
+  },
 };
 
 const indentOf = (line) => line.match(/^\s*/)[0].length;
@@ -146,7 +210,7 @@ function cut(file, text) {
   while (end < lines.length) {
     const line = lines[end];
     if (line.trim() !== "" && indentOf(line) <= indent && !(indentOf(line) === indent && /^\s*\{/.test(line))) {
-      if (indentOf(line) === indent && /^\s*[})\]]/.test(line)) end++;
+      if (indentOf(line) === indent && /^\s*([})\]]|end\b)/.test(line)) end++;
       break;
     }
     end++;

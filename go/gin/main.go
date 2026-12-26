@@ -26,6 +26,14 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	pool, err := db.DB()
+	if err != nil {
+		log.Fatal(err)
+	}
+	// Go would open one for every request, and SQLite gives up when too many wait to write.
+	pool.SetMaxOpenConns(10)
+	pool.SetMaxIdleConns(10)
+
 	if err := db.AutoMigrate(&Book{}); err != nil {
 		log.Fatal(err)
 	}

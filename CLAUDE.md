@@ -12,7 +12,7 @@ The same small books API built in several languages and frameworks, a Next.js ap
 - Start everything: `docker compose up -d --build --wait` (one API: add its id)
 - Test an API: `BASE_URL=http://localhost:3001 node --test conformance/books.test.mjs`
 - Check the web app: `cd web && npm run build && npm run check`
-- Benchmark: `./bench/run.sh` (about 25 minutes; leave the machine idle)
+- Benchmark: `./bench/run.sh` (about 40 minutes; leave the machine idle)
 
 ## Adding a service
 
@@ -39,8 +39,9 @@ Its folder is `{language}/{framework}/` and its id is `{language}-{framework}`, 
 
 - [ ] `compose.yaml`: a service using `<<: *api`, the shared environment, a `127.0.0.1:${{LANGUAGE}_{FRAMEWORK}_PORT:-300x}` port and the health check. Also `API_{LANGUAGE}_{FRAMEWORK}_URL` under `web`.
 - [ ] `web/lib/languages.ts`: id, name, framework and port. Keep frameworks in one language together.
+- [ ] `web/lib/icons.ts`: for a new framework, its logo's path from simpleicons.org, or `null` if it has none.
 - [ ] `web/scripts/source.mjs`: the code to show for each request, then `cd web && npm run source`. A new language also needs its highlight.js grammar in `web/components/Source.tsx`.
-- [ ] `web/app/globals.css`: for a new language, a `--lang-{language}` colour for light and dark. Frameworks share their language's colour. Keep existing colours as they are, and check the new one is distinguishable from its neighbours for colour-blind readers.
+- [ ] `web/app/globals.css`: for a new language, a `--lang-{language}` colour for light and dark. Frameworks share their language's colour. Keep existing colours as they are, and check the new one is distinguishable from its neighbours for colour-blind readers. Nine languages is about as many as colour can tell apart, so prefer another framework in a language that is already here.
 - [ ] `bench/run.mjs`: an entry in `apis` with a spare host port, the container port and a command that prints the version.
 - [ ] `.github/workflows/ci.yml`: a line in the conformance matrix.
 - [ ] `openapi.yaml`: its address under `servers`.
@@ -48,7 +49,7 @@ Its folder is `{language}/{framework}/` and its id is `{language}-{framework}`, 
 
 ### 3. Prove it
 
-- [ ] The conformance tests pass, unchanged. If they miss a difference you notice, add a test and run it against every API.
+- [ ] The conformance tests pass, unchanged, both as normal and with the API started with `RATE_LIMIT=1000000000`, which makes them send 300 writes at once. If they miss a difference you notice, add a test and run it against every API.
 - [ ] In the playground, send each request to all the APIs. Only `/` and the wording of validation `details` should differ.
 - [ ] Run the benchmarks for every API, not just the new one, and commit `web/data/benchmarks.json`. Until then, the Benchmarks page lists the new API as not measured yet.
 - [ ] The API has reached full speed by the end of the warm-up. If later runs are much faster than the first, lengthen `FIRST_WARM_UP_SECONDS`.

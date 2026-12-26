@@ -4,7 +4,7 @@
 
 **One request, every language.**
 
-The same small books API, built eight times in seven languages.<br>
+The same small books API, built thirteen times in nine languages.<br>
 Send one request through all of them, see where the answers differ, and measure them fairly.
 
 <p>
@@ -15,25 +15,27 @@ Send one request through all of them, see where the answers differ, and measure 
   <img alt="Rust" src="https://img.shields.io/badge/Rust-B7410E?style=for-the-badge&logo=rust&logoColor=white">
   <img alt="Java" src="https://img.shields.io/badge/Java-437291?style=for-the-badge&logo=openjdk&logoColor=white">
   <img alt="C#" src="https://img.shields.io/badge/C%23-512BD4?style=for-the-badge&logo=dotnet&logoColor=white">
+  <img alt="Ruby" src="https://img.shields.io/badge/Ruby-CC342D?style=for-the-badge&logo=ruby&logoColor=white">
+  <img alt="Elixir" src="https://img.shields.io/badge/Elixir-4B275F?style=for-the-badge&logo=elixir&logoColor=white">
 </p>
 
 [![CI](https://github.com/jonerickson/api-playground/actions/workflows/ci.yml/badge.svg)](https://github.com/jonerickson/api-playground/actions/workflows/ci.yml)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/playground-dark.webp">
-  <img alt="The playground: one GET /me request enters a prism and splits into eight coloured beams, one for each API, with the time each took to answer" src="docs/playground-light.webp">
+  <img alt="The playground: one GET /me request enters a prism and splits into thirteen coloured beams, one for each API, with the time each took to answer" src="docs/playground-light.webp">
 </picture>
 
 </div>
 
 ## What you can do
 
-- **Compare answers.** Pick a request, send it to all eight, and any answer that differs is highlighted.
-- **Feel the speed.** Send it 25 times and watch each API's p50 and p99 build up.
+- **Compare answers.** Pick a request, send it to all thirteen, and any answer that differs is highlighted.
+- **Feel the speed.** Send it 25 times and watch each API's p50 and p99 build up, then replay the race in slow motion.
 - **Read the code.** See the handler behind each answer, side by side.
 - **Benchmark them.** Load-test every API under the same conditions with one command.
 
-<img alt="The Source tab: the Go code that reads a book, in Gin and in Laravel, side by side" src="docs/source-dark.webp">
+<img alt="The Source tab: the code that reads a book in each API, side by side" src="docs/source-dark.webp">
 
 ## The APIs
 
@@ -42,11 +44,16 @@ Send one request through all of them, see where the answers differ, and measure 
 | **Go** | [Gin](go/gin) | GORM | <http://localhost:3001> |
 | **Go** | [Laravel](go/laravel) | Laravel | <http://localhost:3005> |
 | **JavaScript** | [Express](javascript/express) | Prisma | <http://localhost:3002> |
+| **JavaScript** | [Hono](javascript/hono), on Bun | Drizzle | <http://localhost:3012> |
 | **Python** | [Flask](python/flask) | SQLAlchemy | <http://localhost:3003> |
+| **Python** | [FastAPI](python/fastapi) | SQLAlchemy | <http://localhost:3010> |
 | **PHP** | [Laravel](php/laravel) | Eloquent | <http://localhost:3004> |
+| **PHP** | [Symfony](php/symfony) | Doctrine | <http://localhost:3013> |
 | **Rust** | [Laravel](rust/laravel) | Laravel | <http://localhost:3006> |
 | **Java** | [Spring Boot](java/spring) | Spring Data JPA | <http://localhost:3007> |
 | **C#** | [ASP.NET Core](csharp/aspnet) | Entity Framework Core | <http://localhost:3008> |
+| **Ruby** | [Rails](ruby/rails) | Active Record | <http://localhost:3009> |
+| **Elixir** | [Phoenix](elixir/phoenix) | Ecto | <http://localhost:3011> |
 
 They all have token sign-in, a SQLite database, validation, rate limiting, JSON content negotiation and consistent errors. The same 15 tests hold each of them to it.
 
@@ -87,11 +94,11 @@ The last test uses up the minute's requests on purpose, so that API answers 429 
 ./bench/run.sh
 ```
 
-This takes about 25 minutes and needs Node 20 or later and 4 cores for Docker. It updates `web/data/benchmarks.json`, which the Benchmarks page draws from.
+This takes about 40 minutes and needs Node 20 or later and 4 cores for Docker. It updates `web/data/benchmarks.json`, which the Benchmarks page draws from.
 
 To keep it fair, each API runs alone in a fresh container with a processor core to itself and 512 MB of memory, the same 100 books and the same SQLite settings. [k6](https://k6.io) calls it directly from the same Docker network. Each result is the median of three runs after a warm-up.
 
-The results compare these particular setups, not the languages in general. The framework, database library and server count for a lot.
+The results compare these particular setups, not the languages in general. The framework, database library and server count for a lot. One core also hides what Phoenix does best, which is spreading its work over many.
 
 ## Settings
 
@@ -107,7 +114,7 @@ This is for learning: the sign-in is a fixed test account, and every port is ope
 ## Work on it
 
 ```bash
-docker compose up -d --build --wait go-gin go-laravel javascript-express php-laravel python-flask rust-laravel java-spring csharp-aspnet
+docker compose up -d --build --wait go-gin go-laravel javascript-express javascript-hono php-laravel php-symfony python-flask python-fastapi rust-laravel java-spring csharp-aspnet ruby-rails elixir-phoenix
 cd web && npm install && npm run dev
 ```
 
@@ -117,5 +124,4 @@ To add another language or framework, follow the checklist in [`CLAUDE.md`](CLAU
 
 ## Not here yet
 
-- Elixir
 - Deployment to AWS API Gateway

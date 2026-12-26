@@ -1,0 +1,13 @@
+doctrine:
+    dbal:
+        url: 'sqlite:///%kernel.project_dir%/var/database.sqlite'
+    orm:
+        mappings:
+            App:
+                type: attribute
+                dir: '%kernel.project_dir%/src/Entity'
+                prefix: App\Entity
+
+doctrine_migrations:
+    migrations_paths:
+        DoctrineMigrations: '%kernel.project_dir%/migrations'

@@ -9,11 +9,16 @@ export const languages = [
   { id: "go-gin", name: "Go", framework: "Gin", port: 3001 },
   { id: "go-laravel", name: "Go", framework: "Laravel", port: 3005 },
   { id: "javascript-express", name: "JavaScript", framework: "Express", port: 3002 },
+  { id: "javascript-hono", name: "JavaScript", framework: "Hono", port: 3012 },
   { id: "python-flask", name: "Python", framework: "Flask", port: 3003 },
+  { id: "python-fastapi", name: "Python", framework: "FastAPI", port: 3010 },
   { id: "php-laravel", name: "PHP", framework: "Laravel", port: 3004 },
+  { id: "php-symfony", name: "PHP", framework: "Symfony", port: 3013 },
   { id: "rust-laravel", name: "Rust", framework: "Laravel", port: 3006 },
   { id: "java-spring", name: "Java", framework: "Spring Boot", port: 3007 },
   { id: "csharp-aspnet", name: "C#", framework: "ASP.NET Core", port: 3008 },
+  { id: "ruby-rails", name: "Ruby", framework: "Rails", port: 3009 },
+  { id: "elixir-phoenix", name: "Elixir", framework: "Phoenix", port: 3011 },
 ] as const;
 
 export type Language = (typeof languages)[number];

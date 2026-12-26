@@ -282,6 +282,102 @@
       }
     ]
   },
+  "javascript-hono": {
+    "List books": [
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 30,
+        "code": "app.get('/books', authenticate, (c) => {\n  return c.json({ status: 'okay', data: db.select().from(books).orderBy(asc(books.id)).all() });\n});"
+      }
+    ],
+    "Read a book": [
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 39,
+        "code": "app.get('/books/:id', authenticate, (c) => {\n  return c.json({ status: 'okay', data: findBook(c) });\n});"
+      },
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 21,
+        "code": "function findBook(c) {\n  const id = c.req.param('id');\n  const book = /^\\d{1,15}$/.test(id) && db.select().from(books).where(eq(books.id, Number(id))).get();\n  if (!book) throw new ApiError('The book could not be found.', 404);\n  return book;\n}"
+      }
+    ],
+    "Add a book": [
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 34,
+        "code": "app.post('/books', authenticate, async (c) => {\n  const data = validate(Book, await readJson(c));\n  return c.json({ status: 'okay', data: db.insert(books).values(data).returning().get() }, 201);\n});"
+      },
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 10,
+        "code": "const text = z.string().trim().min(1).max(255);"
+      },
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 11,
+        "code": "const Book = z.object({ title: text, author: text });"
+      },
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 13,
+        "code": "function validate(schema, body) {\n  const result = schema.safeParse(body === Object(body) && !Array.isArray(body) ? body : {});\n  if (!result.success) {\n    throw new ApiError('The request validation failed.', 422, z.flattenError(result.error).fieldErrors);\n  }\n  return result.data;\n}"
+      }
+    ],
+    "Change a book": [
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 43,
+        "code": "app.put('/books/:id', authenticate, async (c) => {\n  const book = findBook(c);\n  const data = validate(Book.partial(), await readJson(c));\n  // Drizzle refuses to change nothing.\n  if (Object.keys(data).length > 0) db.update(books).set(data).where(eq(books.id, book.id)).run();\n  return c.json({ status: 'okay', data: { ...book, ...data } });\n});"
+      },
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 10,
+        "code": "const text = z.string().trim().min(1).max(255);"
+      },
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 11,
+        "code": "const Book = z.object({ title: text, author: text });"
+      },
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 13,
+        "code": "function validate(schema, body) {\n  const result = schema.safeParse(body === Object(body) && !Array.isArray(body) ? body : {});\n  if (!result.success) {\n    throw new ApiError('The request validation failed.', 422, z.flattenError(result.error).fieldErrors);\n  }\n  return result.data;\n}"
+      },
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 21,
+        "code": "function findBook(c) {\n  const id = c.req.param('id');\n  const book = /^\\d{1,15}$/.test(id) && db.select().from(books).where(eq(books.id, Number(id))).get();\n  if (!book) throw new ApiError('The book could not be found.', 404);\n  return book;\n}"
+      }
+    ],
+    "Delete a book": [
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 51,
+        "code": "app.delete('/books/:id', authenticate, (c) => {\n  db.delete(books).where(eq(books.id, findBook(c).id)).run();\n  return c.body(null, 204);\n});"
+      },
+      {
+        "file": "javascript/hono/src/books.js",
+        "line": 21,
+        "code": "function findBook(c) {\n  const id = c.req.param('id');\n  const book = /^\\d{1,15}$/.test(id) && db.select().from(books).where(eq(books.id, Number(id))).get();\n  if (!book) throw new ApiError('The book could not be found.', 404);\n  return book;\n}"
+      }
+    ],
+    "Who is signed in": [
+      {
+        "file": "javascript/hono/src/index.js",
+        "line": 28,
+        "code": "app.get('/me', authenticate, (c) => {\n  return c.json({ status: 'okay', data: { logged_in_as: c.get('username') } });\n});"
+      }
+    ],
+    "About this API": [
+      {
+        "file": "javascript/hono/src/index.js",
+        "line": 16,
+        "code": "app.get('/', (c) => {\n  return c.json({\n    status: 'okay',\n    data: {\n      message: 'Okay',\n      language: 'JavaScript',\n      framework: 'Hono',\n      packages: ['Bun', 'Drizzle', 'Zod', 'hono-rate-limiter'],\n    },\n  });\n});"
+      }
+    ]
+  },
   "python-flask": {
     "List books": [
       {
@@ -321,7 +417,7 @@
       {
         "file": "python/flask/app.py",
         "line": 77,
-        "code": "def read_json():\n    # Forced, because a request without a body has no content type to check.\n    data = request.get_json(force=True)\n    try:\n        # Python reads text that is not valid Unicode, but cannot store it.\n        json.dumps(data, ensure_ascii=False).encode()\n    except UnicodeEncodeError:\n        raise ApiException(\"The request body is not valid JSON.\", 400)\n    return data"
+        "code": "def read_json():\n    # Forced, because a request without a body has no content type to check.\n    data = request.get_json(force=True)\n    try:\n        # Python also reads NaN, and text that is not valid Unicode, but neither is JSON.\n        json.dumps(data, ensure_ascii=False, allow_nan=False).encode()\n    except ValueError:\n        raise ApiException(\"The request body is not valid JSON.\", 400)\n    return data"
       }
     ],
     "Change a book": [
@@ -343,7 +439,7 @@
       {
         "file": "python/flask/app.py",
         "line": 77,
-        "code": "def read_json():\n    # Forced, because a request without a body has no content type to check.\n    data = request.get_json(force=True)\n    try:\n        # Python reads text that is not valid Unicode, but cannot store it.\n        json.dumps(data, ensure_ascii=False).encode()\n    except UnicodeEncodeError:\n        raise ApiException(\"The request body is not valid JSON.\", 400)\n    return data"
+        "code": "def read_json():\n    # Forced, because a request without a body has no content type to check.\n    data = request.get_json(force=True)\n    try:\n        # Python also reads NaN, and text that is not valid Unicode, but neither is JSON.\n        json.dumps(data, ensure_ascii=False, allow_nan=False).encode()\n    except ValueError:\n        raise ApiException(\"The request body is not valid JSON.\", 400)\n    return data"
       },
       {
         "file": "python/flask/app.py",
@@ -375,6 +471,102 @@
         "file": "python/flask/app.py",
         "line": 135,
         "code": "@app.get(\"/\")\ndef index():\n    return okay({\n        \"message\": \"Okay\",\n        \"language\": \"Python\",\n        \"framework\": \"Flask\",\n        \"packages\": [\"Flask-JWT-Extended\", \"Flask-SQLAlchemy\", \"Flask-Marshmallow\", \"Flask-Limiter\"],\n    })"
+      }
+    ]
+  },
+  "python-fastapi": {
+    "List books": [
+      {
+        "file": "python/fastapi/app.py",
+        "line": 198,
+        "code": "@books.api_route(\"\", methods=READ, response_model=Okay[list[BookOut]])\ndef get_books():\n    with Session(engine) as session:\n        return {\"data\": session.scalars(select(Book).order_by(Book.id)).all()}"
+      }
+    ],
+    "Read a book": [
+      {
+        "file": "python/fastapi/app.py",
+        "line": 204,
+        "code": "@books.api_route(\"/{id}\", methods=READ, response_model=Okay[BookOut])\ndef get_book(id: str):\n    with Session(engine) as session:\n        return {\"data\": find_book(session, id)}"
+      },
+      {
+        "file": "python/fastapi/app.py",
+        "line": 141,
+        "code": "def find_book(session: Session, id: str):\n    number = int(id) if id.isascii() and id.isdigit() and len(id) < 20 else 0\n    # SQLite cannot hold a larger number, and raises rather than finding nothing.\n    book = session.get(Book, number) if number < 2**63 else None\n    if book is None:\n        raise ApiError(\"The book could not be found.\", 404)\n    return book"
+      }
+    ],
+    "Add a book": [
+      {
+        "file": "python/fastapi/app.py",
+        "line": 210,
+        "code": "@books.post(\"\", status_code=201, response_model=Okay[BookOut])\ndef create_book(body: Body):\n    book = Book(**validated(NewBook, body))\n    with Session(engine) as session:\n        session.add(book)\n        session.commit()\n        session.refresh(book)\n\n    return {\"data\": book}"
+      },
+      {
+        "file": "python/fastapi/app.py",
+        "line": 53,
+        "code": "Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]"
+      },
+      {
+        "file": "python/fastapi/app.py",
+        "line": 56,
+        "code": "class NewBook(BaseModel):\n    title: Text\n    author: Text"
+      },
+      {
+        "file": "python/fastapi/app.py",
+        "line": 150,
+        "code": "def validated(model: type[BaseModel], body: bytes):\n    try:\n        data = from_json(body, allow_inf_nan=False)\n    except ValueError:\n        raise ApiError(\"The request body is not valid JSON.\", 400)\n\n    try:\n        return model.model_validate(data if isinstance(data, dict) else {}).model_dump(exclude_unset=True)\n    except ValidationError as err:\n        details = {}\n        for error in err.errors():\n            details.setdefault(error[\"loc\"][0], []).append(error[\"msg\"])\n        raise ApiError(\"The request validation failed.\", 422, details)"
+      }
+    ],
+    "Change a book": [
+      {
+        "file": "python/fastapi/app.py",
+        "line": 221,
+        "code": "@books.put(\"/{id}\", response_model=Okay[BookOut])\ndef update_book(id: str, body: Body):\n    with Session(engine) as session:\n        book = find_book(session, id)\n        for name, value in validated(BookChanges, body).items():\n            setattr(book, name, value)\n        session.commit()\n        session.refresh(book)\n\n    return {\"data\": book}"
+      },
+      {
+        "file": "python/fastapi/app.py",
+        "line": 53,
+        "code": "Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]"
+      },
+      {
+        "file": "python/fastapi/app.py",
+        "line": 61,
+        "code": "class BookChanges(BaseModel):\n    title: Text = \"\"\n    author: Text = \"\""
+      },
+      {
+        "file": "python/fastapi/app.py",
+        "line": 150,
+        "code": "def validated(model: type[BaseModel], body: bytes):\n    try:\n        data = from_json(body, allow_inf_nan=False)\n    except ValueError:\n        raise ApiError(\"The request body is not valid JSON.\", 400)\n\n    try:\n        return model.model_validate(data if isinstance(data, dict) else {}).model_dump(exclude_unset=True)\n    except ValidationError as err:\n        details = {}\n        for error in err.errors():\n            details.setdefault(error[\"loc\"][0], []).append(error[\"msg\"])\n        raise ApiError(\"The request validation failed.\", 422, details)"
+      },
+      {
+        "file": "python/fastapi/app.py",
+        "line": 141,
+        "code": "def find_book(session: Session, id: str):\n    number = int(id) if id.isascii() and id.isdigit() and len(id) < 20 else 0\n    # SQLite cannot hold a larger number, and raises rather than finding nothing.\n    book = session.get(Book, number) if number < 2**63 else None\n    if book is None:\n        raise ApiError(\"The book could not be found.\", 404)\n    return book"
+      }
+    ],
+    "Delete a book": [
+      {
+        "file": "python/fastapi/app.py",
+        "line": 233,
+        "code": "@books.delete(\"/{id}\", status_code=204, response_class=Response)\ndef delete_book(id: str):\n    with Session(engine) as session:\n        session.delete(find_book(session, id))\n        session.commit()"
+      },
+      {
+        "file": "python/fastapi/app.py",
+        "line": 141,
+        "code": "def find_book(session: Session, id: str):\n    number = int(id) if id.isascii() and id.isdigit() and len(id) < 20 else 0\n    # SQLite cannot hold a larger number, and raises rather than finding nothing.\n    book = session.get(Book, number) if number < 2**63 else None\n    if book is None:\n        raise ApiError(\"The book could not be found.\", 404)\n    return book"
+      }
+    ],
+    "Who is signed in": [
+      {
+        "file": "python/fastapi/app.py",
+        "line": 188,
+        "code": "@app.api_route(\"/me\", methods=READ)\ndef me(username: Username):\n    return {\"status\": \"okay\", \"data\": {\"logged_in_as\": username}}"
+      }
+    ],
+    "About this API": [
+      {
+        "file": "python/fastapi/app.py",
+        "line": 165,
+        "code": "@app.api_route(\"/\", methods=READ)\ndef index():\n    return {\"status\": \"okay\", \"data\": {\n        \"message\": \"Okay\",\n        \"language\": \"Python\",\n        \"framework\": \"FastAPI\",\n        \"packages\": [\"SQLAlchemy\", \"Pydantic\", \"PyJWT\", \"limits\"],\n    }}"
       }
     ]
   },
@@ -436,6 +628,82 @@
         "file": "php/laravel/routes/api.php",
         "line": 8,
         "code": "Route::get('/', fn () => response()->json([\n    'message' => 'Okay',\n    'language' => 'PHP',\n    'framework' => 'Laravel',\n    'packages' => ['Eloquent', 'php-jwt'],\n]));"
+      }
+    ]
+  },
+  "php-symfony": {
+    "List books": [
+      {
+        "file": "php/symfony/src/Controller/BookController.php",
+        "line": 23,
+        "code": "#[Route('', methods: 'GET')]\npublic function index(): Response\n{\n    return Envelope::okay($this->entities->getRepository(Book::class)->findBy([], ['id' => 'ASC']));\n}"
+      }
+    ],
+    "Read a book": [
+      {
+        "file": "php/symfony/src/Controller/BookController.php",
+        "line": 29,
+        "code": "#[Route('/{id}', methods: 'GET')]\npublic function show(string $id): Response\n{\n    return Envelope::okay($this->find($id));\n}"
+      },
+      {
+        "file": "php/symfony/src/Controller/BookController.php",
+        "line": 64,
+        "code": "private function find(string $id): Book\n{\n    // PHP would read \"1abc\" as 1, and cannot hold a number longer than this.\n    $book = preg_match('/^\\d{1,18}$/D', $id) ? $this->entities->find(Book::class, (int) $id) : null;\n\n    return $book ?? throw new NotFoundHttpException('The book could not be found.');\n}"
+      }
+    ],
+    "Add a book": [
+      {
+        "file": "php/symfony/src/Controller/BookController.php",
+        "line": 35,
+        "code": "#[Route('', methods: 'POST')]\npublic function create(Request $request): Response\n{\n    $book = (new Book())->fill($this->input->read($request));\n    $this->entities->persist($book);\n    $this->entities->flush();\n\n    return Envelope::okay($book, 201);\n}"
+      },
+      {
+        "file": "php/symfony/src/BookInput.php",
+        "line": 18,
+        "code": "/**\n * @return array{title?: string, author?: string}\n */\npublic function read(Request $request, bool $partial = false): array\n{\n    $input = json_decode($request->getContent(), true);\n\n    if (json_last_error() !== JSON_ERROR_NONE) {\n        throw new BadRequestHttpException('The request body is not valid JSON.');\n    }\n\n    $input = array_intersect_key(is_array($input) ? $input : [], ['title' => true, 'author' => true]);\n    $input = array_map(fn ($value) => is_string($value) ? mb_trim($value) : $value, $input);\n\n    $text = new Assert\\Sequentially([new Assert\\NotBlank(), new Assert\\Type('string'), new Assert\\Length(max: 255)]);\n    $violations = $this->validator->validate($input, new Assert\\Collection(\n        fields: ['title' => $text, 'author' => $text],\n        allowMissingFields: $partial,\n    ));\n\n    if (count($violations) > 0) {\n        throw new UnprocessableEntityHttpException(\n            'The request validation failed.',\n            new ValidationFailedException($input, $violations),\n        );\n    }\n\n    return $input;\n}"
+      }
+    ],
+    "Change a book": [
+      {
+        "file": "php/symfony/src/Controller/BookController.php",
+        "line": 45,
+        "code": "#[Route('/{id}', methods: 'PUT')]\npublic function update(string $id, Request $request): Response\n{\n    $book = $this->find($id);\n    $book->fill($this->input->read($request, partial: true));\n    $this->entities->flush();\n\n    return Envelope::okay($book);\n}"
+      },
+      {
+        "file": "php/symfony/src/Controller/BookController.php",
+        "line": 64,
+        "code": "private function find(string $id): Book\n{\n    // PHP would read \"1abc\" as 1, and cannot hold a number longer than this.\n    $book = preg_match('/^\\d{1,18}$/D', $id) ? $this->entities->find(Book::class, (int) $id) : null;\n\n    return $book ?? throw new NotFoundHttpException('The book could not be found.');\n}"
+      },
+      {
+        "file": "php/symfony/src/BookInput.php",
+        "line": 18,
+        "code": "/**\n * @return array{title?: string, author?: string}\n */\npublic function read(Request $request, bool $partial = false): array\n{\n    $input = json_decode($request->getContent(), true);\n\n    if (json_last_error() !== JSON_ERROR_NONE) {\n        throw new BadRequestHttpException('The request body is not valid JSON.');\n    }\n\n    $input = array_intersect_key(is_array($input) ? $input : [], ['title' => true, 'author' => true]);\n    $input = array_map(fn ($value) => is_string($value) ? mb_trim($value) : $value, $input);\n\n    $text = new Assert\\Sequentially([new Assert\\NotBlank(), new Assert\\Type('string'), new Assert\\Length(max: 255)]);\n    $violations = $this->validator->validate($input, new Assert\\Collection(\n        fields: ['title' => $text, 'author' => $text],\n        allowMissingFields: $partial,\n    ));\n\n    if (count($violations) > 0) {\n        throw new UnprocessableEntityHttpException(\n            'The request validation failed.',\n            new ValidationFailedException($input, $violations),\n        );\n    }\n\n    return $input;\n}"
+      }
+    ],
+    "Delete a book": [
+      {
+        "file": "php/symfony/src/Controller/BookController.php",
+        "line": 55,
+        "code": "#[Route('/{id}', methods: 'DELETE')]\npublic function delete(string $id): Response\n{\n    $this->entities->remove($this->find($id));\n    $this->entities->flush();\n\n    return new Response(status: 204);\n}"
+      },
+      {
+        "file": "php/symfony/src/Controller/BookController.php",
+        "line": 64,
+        "code": "private function find(string $id): Book\n{\n    // PHP would read \"1abc\" as 1, and cannot hold a number longer than this.\n    $book = preg_match('/^\\d{1,18}$/D', $id) ? $this->entities->find(Book::class, (int) $id) : null;\n\n    return $book ?? throw new NotFoundHttpException('The book could not be found.');\n}"
+      }
+    ],
+    "Who is signed in": [
+      {
+        "file": "php/symfony/src/Controller/SessionController.php",
+        "line": 46,
+        "code": "#[Route('/me', methods: 'GET')]\npublic function me(#[CurrentUser] UserInterface $user): Response\n{\n    return Envelope::okay(['logged_in_as' => $user->getUserIdentifier()]);\n}"
+      }
+    ],
+    "About this API": [
+      {
+        "file": "php/symfony/src/Controller/SessionController.php",
+        "line": 19,
+        "code": "#[Route('/', methods: 'GET')]\npublic function about(): Response\n{\n    return Envelope::okay([\n        'message' => 'Okay',\n        'language' => 'PHP',\n        'framework' => 'Symfony',\n        'packages' => ['Doctrine', 'Validator', 'RateLimiter', 'php-jwt'],\n    ]);\n}"
       }
     ]
   },
@@ -669,6 +937,198 @@
         "file": "csharp/aspnet/Program.cs",
         "line": 68,
         "code": "app.MapRead(\"/\", () => Envelope.Okay(new\n{\n    message = \"Okay\",\n    language = \"C#\",\n    framework = \"ASP.NET Core\",\n    packages = new[] { \"Entity Framework Core\", \"JwtBearer\" },\n}));"
+      }
+    ]
+  },
+  "ruby-rails": {
+    "List books": [
+      {
+        "file": "ruby/rails/app/controllers/books_controller.rb",
+        "line": 5,
+        "code": "def index\n  okay Book.order(:id)\nend"
+      }
+    ],
+    "Read a book": [
+      {
+        "file": "ruby/rails/app/controllers/books_controller.rb",
+        "line": 9,
+        "code": "def show\n  okay @book\nend"
+      },
+      {
+        "file": "ruby/rails/app/controllers/books_controller.rb",
+        "line": 29,
+        "code": "def find_book\n  id = params[:id]\n  @book = Book.find_by(id:) if id.match?(/\\A\\d+\\z/)\n  raise ApiError.new(\"The book could not be found.\", 404) unless @book\nend"
+      }
+    ],
+    "Add a book": [
+      {
+        "file": "ruby/rails/app/controllers/books_controller.rb",
+        "line": 13,
+        "code": "def create\n  okay Book.create!(book_params), status: 201\nend"
+      },
+      {
+        "file": "ruby/rails/app/controllers/books_controller.rb",
+        "line": 35,
+        "code": "def book_params\n  input = JSON.parse(request.raw_post.force_encoding(Encoding::UTF_8))\n  # Ruby reads text that is not valid Unicode, but cannot write it.\n  JSON.generate(input)\n  input.is_a?(Hash) ? input.slice(\"title\", \"author\") : {}"
+      },
+      {
+        "file": "ruby/rails/app/models/book.rb",
+        "line": 1,
+        "code": "class Book < ApplicationRecord\n  # String#strip leaves some of what Unicode calls a space, such as the no-break space.\n  normalizes :title, :author, with: ->(text) { text.gsub(/\\A[[:space:]]+|[[:space:]]+\\z/, \"\") }\n\n  validates :title, :author, presence: true, length: { maximum: 255 }\n  # Active Record would turn a number into text.\n  validates_each :title, :author do |book, name|\n    value = book.read_attribute_before_type_cast(name)\n    book.errors.add(name, \"must be text\") unless value.nil? || value.is_a?(String)\n  end\n\n  def as_json(*)\n    { id:, title:, author: }\n  end\nend"
+      }
+    ],
+    "Change a book": [
+      {
+        "file": "ruby/rails/app/controllers/books_controller.rb",
+        "line": 17,
+        "code": "def update\n  @book.update!(book_params)\n  okay @book\nend"
+      },
+      {
+        "file": "ruby/rails/app/controllers/books_controller.rb",
+        "line": 29,
+        "code": "def find_book\n  id = params[:id]\n  @book = Book.find_by(id:) if id.match?(/\\A\\d+\\z/)\n  raise ApiError.new(\"The book could not be found.\", 404) unless @book\nend"
+      },
+      {
+        "file": "ruby/rails/app/controllers/books_controller.rb",
+        "line": 35,
+        "code": "def book_params\n  input = JSON.parse(request.raw_post.force_encoding(Encoding::UTF_8))\n  # Ruby reads text that is not valid Unicode, but cannot write it.\n  JSON.generate(input)\n  input.is_a?(Hash) ? input.slice(\"title\", \"author\") : {}"
+      },
+      {
+        "file": "ruby/rails/app/models/book.rb",
+        "line": 1,
+        "code": "class Book < ApplicationRecord\n  # String#strip leaves some of what Unicode calls a space, such as the no-break space.\n  normalizes :title, :author, with: ->(text) { text.gsub(/\\A[[:space:]]+|[[:space:]]+\\z/, \"\") }\n\n  validates :title, :author, presence: true, length: { maximum: 255 }\n  # Active Record would turn a number into text.\n  validates_each :title, :author do |book, name|\n    value = book.read_attribute_before_type_cast(name)\n    book.errors.add(name, \"must be text\") unless value.nil? || value.is_a?(String)\n  end\n\n  def as_json(*)\n    { id:, title:, author: }\n  end\nend"
+      }
+    ],
+    "Delete a book": [
+      {
+        "file": "ruby/rails/app/controllers/books_controller.rb",
+        "line": 22,
+        "code": "def destroy\n  @book.destroy!\n  head :no_content\nend"
+      },
+      {
+        "file": "ruby/rails/app/controllers/books_controller.rb",
+        "line": 29,
+        "code": "def find_book\n  id = params[:id]\n  @book = Book.find_by(id:) if id.match?(/\\A\\d+\\z/)\n  raise ApiError.new(\"The book could not be found.\", 404) unless @book\nend"
+      }
+    ],
+    "Who is signed in": [
+      {
+        "file": "ruby/rails/app/controllers/sessions_controller.rb",
+        "line": 20,
+        "code": "def show\n  okay({ logged_in_as: @username })\nend"
+      }
+    ],
+    "About this API": [
+      {
+        "file": "ruby/rails/app/controllers/sessions_controller.rb",
+        "line": 8,
+        "code": "def about\n  okay({ message: \"Okay\", language: \"Ruby\", framework: \"Rails\", packages: [ \"Active Record\", \"jwt\", \"Rack::Attack\" ] })\nend"
+      }
+    ]
+  },
+  "elixir-phoenix": {
+    "List books": [
+      {
+        "file": "elixir/phoenix/lib/playground_web/controllers/book_controller.ex",
+        "line": 11,
+        "code": "def index(conn, _params) do\n  okay(conn, Books.list())\nend"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground/books.ex",
+        "line": 8,
+        "code": "def list, do: Repo.all(from b in Book, order_by: b.id)"
+      }
+    ],
+    "Read a book": [
+      {
+        "file": "elixir/phoenix/lib/playground_web/controllers/book_controller.ex",
+        "line": 15,
+        "code": "def show(conn, %{\"id\" => id}) do\n  with {:ok, book} <- Books.find(id) do\n    okay(conn, book)\n  end\nend"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground/books.ex",
+        "line": 10,
+        "code": "def find(id) do\n  with true <- id =~ ~r/\\A\\d+\\z/,\n       number when number <= @largest_id <- String.to_integer(id),\n       %Book{} = book <- Repo.get(Book, number) do\n    {:ok, book}\n  else\n    _ -> {:error, :no_book}\n  end\nend"
+      }
+    ],
+    "Add a book": [
+      {
+        "file": "elixir/phoenix/lib/playground_web/controllers/book_controller.ex",
+        "line": 21,
+        "code": "def create(conn, _params) do\n  with {:ok, input} <- parse(conn.assigns.body),\n       {:ok, book} <- Books.create(input) do\n    okay(conn, book, 201)\n  end\nend"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground_web/controllers/book_controller.ex",
+        "line": 51,
+        "code": "defp parse(body) do\n  case Jason.decode(body) do\n    {:ok, input} when is_map(input) -> {:ok, input}\n    {:ok, _other} -> {:ok, %{}}\n    {:error, _reason} -> {:error, :bad_json}\n  end\nend"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground/books.ex",
+        "line": 20,
+        "code": "def create(params), do: %Book{} |> Book.changeset(params) |> Repo.insert()"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground/book.ex",
+        "line": 11,
+        "code": "def changeset(book, params) do\n  book\n  |> cast(params, [:title, :author])\n  |> update_change(:title, &trim/1)\n  |> update_change(:author, &trim/1)\n  |> validate_required([:title, :author])\n  |> validate_length(:title, max: 255, count: :codepoints)\n  |> validate_length(:author, max: 255, count: :codepoints)\nend"
+      }
+    ],
+    "Change a book": [
+      {
+        "file": "elixir/phoenix/lib/playground_web/controllers/book_controller.ex",
+        "line": 28,
+        "code": "def update(conn, %{\"id\" => id}) do\n  with {:ok, book} <- Books.find(id),\n       {:ok, input} <- parse(conn.assigns.body),\n       {:ok, book} <- Books.update(book, input) do\n    okay(conn, book)\n  end\nend"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground_web/controllers/book_controller.ex",
+        "line": 51,
+        "code": "defp parse(body) do\n  case Jason.decode(body) do\n    {:ok, input} when is_map(input) -> {:ok, input}\n    {:ok, _other} -> {:ok, %{}}\n    {:error, _reason} -> {:error, :bad_json}\n  end\nend"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground/books.ex",
+        "line": 10,
+        "code": "def find(id) do\n  with true <- id =~ ~r/\\A\\d+\\z/,\n       number when number <= @largest_id <- String.to_integer(id),\n       %Book{} = book <- Repo.get(Book, number) do\n    {:ok, book}\n  else\n    _ -> {:error, :no_book}\n  end\nend"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground/books.ex",
+        "line": 21,
+        "code": "def update(book, params), do: book |> Book.changeset(params) |> Repo.update()"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground/book.ex",
+        "line": 11,
+        "code": "def changeset(book, params) do\n  book\n  |> cast(params, [:title, :author])\n  |> update_change(:title, &trim/1)\n  |> update_change(:author, &trim/1)\n  |> validate_required([:title, :author])\n  |> validate_length(:title, max: 255, count: :codepoints)\n  |> validate_length(:author, max: 255, count: :codepoints)\nend"
+      }
+    ],
+    "Delete a book": [
+      {
+        "file": "elixir/phoenix/lib/playground_web/controllers/book_controller.ex",
+        "line": 36,
+        "code": "def delete(conn, %{\"id\" => id}) do\n  with {:ok, book} <- Books.find(id),\n       {:ok, _book} <- Books.delete(book) do\n    send_resp(conn, 204, \"\")\n  end\nend"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground/books.ex",
+        "line": 10,
+        "code": "def find(id) do\n  with true <- id =~ ~r/\\A\\d+\\z/,\n       number when number <= @largest_id <- String.to_integer(id),\n       %Book{} = book <- Repo.get(Book, number) do\n    {:ok, book}\n  else\n    _ -> {:error, :no_book}\n  end\nend"
+      },
+      {
+        "file": "elixir/phoenix/lib/playground/books.ex",
+        "line": 22,
+        "code": "def delete(book), do: Repo.delete(book)"
+      }
+    ],
+    "Who is signed in": [
+      {
+        "file": "elixir/phoenix/lib/playground_web/controllers/session_controller.ex",
+        "line": 26,
+        "code": "def show(conn, _params) do\n  okay(conn, %{logged_in_as: conn.assigns.username})\nend"
+      }
+    ],
+    "About this API": [
+      {
+        "file": "elixir/phoenix/lib/playground_web/controllers/session_controller.ex",
+        "line": 7,
+        "code": "def about(conn, _params) do\n  okay(conn, %{\n    message: \"Okay\",\n    language: \"Elixir\",\n    framework: \"Phoenix\",\n    packages: [\"Ecto\", \"Bandit\", \"Joken\", \"Hammer\"]\n  })\nend"
       }
     ]
   }

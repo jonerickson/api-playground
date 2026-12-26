@@ -1,3 +1,4 @@
+import { landing, LEAD, LENGTH, type Race } from "./race";
 import { isDark, onThemeChange, resolveColour } from "./theme";
 
 export type Beam = {
@@ -8,9 +9,9 @@ export type Beam = {
   place: number;
 };
 
-export type PrismRenderer = { update: (beams: Beam[], sending: boolean) => void; destroy: () => void };
+export type PrismRenderer = { update: (beams: Beam[], sending: boolean, race: Race | null) => void; destroy: () => void };
 
-const MAX_BEAMS = 16;
+const MAX_BEAMS = 24;
 const LEVEL = { off: 0, idle: 0.3, waiting: 0.5, arrived: 1, different: 1, limited: 0.18, failed: 0.1 };
 /** How long the light keeps moving after something happens, in milliseconds. */
 const LINGER = 4500;
@@ -22,13 +23,15 @@ const FRAGMENT = `
 precision highp float;
 uniform vec2 size;
 uniform float ratio, time, light, incoming, radius;
+/* how far a flash of white light is towards the prism, or below 0 for none */
+uniform float flash;
 uniform vec2 source, centre, tilt;
 uniform vec3 white;
 uniform int count;
 uniform vec2 target[${MAX_BEAMS}];
 uniform vec3 colour[${MAX_BEAMS}];
-/* level, pulse position (below 0 for none), flicker */
-uniform vec3 beam[${MAX_BEAMS}];
+/* level, pulse position (below 0 for none), flicker, how much of its length is lit */
+uniform vec4 beam[${MAX_BEAMS}];
 /* where it leaves the prism, from 0 at the top to 1 */
 uniform float place[${MAX_BEAMS}];
 
@@ -62,6 +65,11 @@ void main() {
   /* White light, coming in. */
   vec2 into = along(p, source, entry);
   add(white, incoming * (1.1 * exp(-into.x * into.x / 3.2) + 0.32 * exp(-into.x / 9.0) + 0.13 * exp(-into.x / 46.0) * haze * 2.0));
+  if (flash >= 0.0) {
+    vec2 q = p - mix(source, entry, flash); vec2 dir = normalize(entry - source);
+    float ahead = dot(q, dir); float aside = length(q - dir * ahead);
+    add(white, 2.2 * exp(-aside * aside / 18.0) * (ahead > 0.0 ? exp(-ahead / 4.0) : exp(ahead / 50.0)) + 0.6 * exp(-length(q) / 20.0));
+  }
   /* A little of it bounces off the glass. */
   vec2 bounce = along(p, entry, entry + vec2(-0.72, -1.0) * radius * 1.5);
   add(white, incoming * 0.2 * (1.0 - bounce.y) * (exp(-bounce.x * bounce.x / 3.0) + 0.3 * exp(-bounce.x / 14.0) * haze));
@@ -79,11 +87,15 @@ void main() {
 
     vec2 out_ = along(p, leave, target[i]);
     float w = mix(1.5, 2.6, out_.y);
+    /* In a replay only the part behind the light is lit, and the rest waits faintly. */
+    float reach = mix(0.1, 1.0, beam[i].w >= 1.0 ? 1.0 : 1.0 - smoothstep(beam[i].w - 0.01, beam[i].w, out_.y));
+    /* The glow fades out sooner, or the end of it would show as an edge. */
+    float glow = mix(0.1, 1.0, beam[i].w >= 1.0 ? 1.0 : 1.0 - smoothstep(beam[i].w - 0.45, beam[i].w, out_.y));
     float core = exp(-out_.x * out_.x / (w * w));
     float halo = 0.34 * exp(-out_.x / mix(5.0, 11.0, out_.y)) + 0.24 * exp(-out_.x / mix(16.0, 46.0, out_.y)) * haze * 2.0;
-    add(colour[i], level * (1.15 * core * flicker + halo));
+    add(colour[i], level * (1.15 * core * flicker * reach + halo * glow));
     /* The middle of a strong beam burns towards white. */
-    add(white, level * level * flicker * 0.4 * exp(-out_.x * out_.x / 1.1) * (1.0 - light));
+    add(white, reach * level * level * flicker * 0.4 * exp(-out_.x * out_.x / 1.1) * (1.0 - light));
 
     if (beam[i].y >= 0.0) {
       vec2 head = mix(leave, target[i], beam[i].y);
@@ -93,7 +105,7 @@ void main() {
       comet *= smoothstep(-2.0, 6.0, dot(p - leave, dir));
       add(mix(colour[i], white, 0.55 * (1.0 - light)), 1.8 * comet + 0.5 * exp(-length(q) / 16.0));
     }
-    add(colour[i], level * 0.8 * exp(-length(p - target[i]) / 13.0));
+    add(colour[i], level * (beam[i].w >= 1.0 ? 0.8 : 0.08) * exp(-length(p - target[i]) / 13.0));
   }
 
   /* An optical bench is drilled with a grid of holes. The light picks out the ones it passes. */
@@ -165,6 +177,7 @@ export function createPrism(canvas: HTMLCanvasElement, stage: HTMLElement, still
 
   let beams: Beam[] = [];
   let sending = false;
+  let race: Race | null = null;
   let colours: number[] = [];
   let white: [number, number, number] = [1, 1, 1];
   let incoming = 0;
@@ -218,15 +231,13 @@ export function createPrism(canvas: HTMLCanvasElement, stage: HTMLElement, still
     const sourceBox = rect("[data-beam-source]");
     const prismBox = rect("[data-prism]");
     if (!sourceBox || !prismBox || width === 0) return;
-    const radius = Math.min(prismBox.width / 1.9, prismBox.height / 1.6, 118);
+    // The glass keeps clear of the columns beside it, so that there is light to see on either side.
+    const radius = Math.min(prismBox.width / 2.35, prismBox.height / 1.6, 170);
     const x = prismBox.left + prismBox.width / 2 - box.left;
     const y = prismBox.top + prismBox.height / 2 - box.top + radius * 0.2;
-    // Beside the request the light leaves sideways. Below it, on a narrow screen, it leaves downwards.
-    const beside = prismBox.left >= sourceBox.right - 1;
-    const source = beside
-      ? [sourceBox.right - box.left, sourceBox.top + sourceBox.height / 2 - box.top]
-      : [Math.max(x - radius * 1.1, 6), sourceBox.bottom - box.top];
+    const source = [sourceBox.right - box.left, sourceBox.top + sourceBox.height / 2 - box.top];
 
+    const since = race ? now - race.start : -1;
     const targets: number[] = [];
     const settings: number[] = [];
     const exits: number[] = [];
@@ -244,7 +255,20 @@ export function createPrism(canvas: HTMLCanvasElement, stage: HTMLElement, still
       let pulse = -1;
       if (!still && state === "waiting") pulse = (now / PULSE + index * 0.37) % 1;
       else if (!still && started !== undefined && now < started + PULSE) pulse = Math.max((now - started) / PULSE, -1);
-      settings.push(level, pulse, state === "different" ? 1 : 0);
+      if (!race) {
+        settings.push(level, pulse, state === "different" ? 1 : 0, 1);
+        continue;
+      }
+      const ms = race.times[id as keyof Race["times"]];
+      if (ms === undefined) {
+        settings.push(Math.min(level, 0.1), -1, 0, 1);
+        continue;
+      }
+      const lands = landing(race, ms);
+      const reach = Math.min(Math.max((since - LEAD) / (lands - LEAD), 0), 1);
+      // It flares as it lands.
+      const flare = reach === 1 ? 1.4 * Math.exp((lands - since) / 220) : 0;
+      settings.push(1 + flare, reach > 0 && reach < 1 ? reach : -1, 0, reach);
     }
 
     gl!.uniform2f(uniform("size"), height && width / ratio, height / ratio);
@@ -253,6 +277,7 @@ export function createPrism(canvas: HTMLCanvasElement, stage: HTMLElement, still
     gl!.uniform1f(uniform("light"), isDark() ? 0 : 1);
     gl!.uniform1f(uniform("incoming"), incoming);
     gl!.uniform1f(uniform("radius"), radius);
+    gl!.uniform1f(uniform("flash"), since >= 0 && since < LEAD ? since / LEAD : -1);
     gl!.uniform2f(uniform("source"), source[0], source[1]);
     gl!.uniform2f(uniform("centre"), x, y);
     gl!.uniform2f(uniform("tilt"), tilt.x, tilt.y);
@@ -261,7 +286,7 @@ export function createPrism(canvas: HTMLCanvasElement, stage: HTMLElement, still
     if (beams.length > 0) {
       gl!.uniform2fv(uniform("target[0]"), targets);
       gl!.uniform3fv(uniform("colour[0]"), colours);
-      gl!.uniform3fv(uniform("beam[0]"), settings);
+      gl!.uniform4fv(uniform("beam[0]"), settings);
       gl!.uniform1fv(uniform("place[0]"), exits);
     }
     gl!.drawArrays(gl!.TRIANGLES, 0, 3);
@@ -287,7 +312,7 @@ export function createPrism(canvas: HTMLCanvasElement, stage: HTMLElement, still
   stage.addEventListener("pointermove", move);
 
   return {
-    update(next, isSending) {
+    update(next, isSending, nextRace) {
       const now = performance.now();
       next = next.slice(0, MAX_BEAMS);
       next.forEach(({ id, state }, index) => {
@@ -297,7 +322,9 @@ export function createPrism(canvas: HTMLCanvasElement, stage: HTMLElement, still
       });
       beams = next;
       sending = isSending;
+      race = nextRace;
       paint();
+      if (race) activeUntil = race.start + LENGTH + LINGER;
     },
     destroy() {
       cancelAnimationFrame(request);

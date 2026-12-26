@@ -1,0 +1,11 @@
+# Rails itself turns on write-ahead logging and synchronous = NORMAL.
+default: &default
+  adapter: sqlite3
+  database: database.sqlite
+  timeout: 5000
+
+development:
+  <<: *default
+
+production:
+  <<: *default
