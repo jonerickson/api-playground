@@ -1,3 +1,4 @@
+# CORES needs nothing here: PHP-FPM runs up to 20 processes at once, enough to fill several cores.
 FROM serversideup/php:8.5-fpm-nginx
 
 ENV APP_ENV=prod \
@@ -8,6 +9,9 @@ ENV APP_ENV=prod \
 USER root
 RUN install-php-extensions apcu
 USER www-data
+
+# The image asks for SIGQUIT, which its supervisor ignores, so Docker would have to kill it.
+STOPSIGNAL SIGTERM
 
 WORKDIR /var/www/html
 COPY --chown=www-data:www-data . .

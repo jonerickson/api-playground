@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-12-26T03:41:05.790Z",
+  "measuredAt": "2026-12-26T03:50:01.739Z",
   "cases": [
     {
       "id": "broken-json",
@@ -387,6 +387,48 @@
       "kill": {
         "outcome": "coped",
         "note": "kept all 435 books"
+      }
+    },
+    "php-symfony": {
+      "broken-json": {
+        "outcome": "coped",
+        "note": "400 in 23 ms"
+      },
+      "wrong-type": {
+        "outcome": "coped",
+        "note": "415 in 9 ms"
+      },
+      "altered-token": {
+        "outcome": "coped",
+        "note": "401 in 6 ms"
+      },
+      "large-body": {
+        "outcome": "coped",
+        "note": "422 in 209 ms"
+      },
+      "deep-json": {
+        "outcome": "coped",
+        "note": "400 in 23 ms"
+      },
+      "slow-clients": {
+        "outcome": "coped",
+        "note": "answered in 51 ms at worst"
+      },
+      "hang-ups": {
+        "outcome": "coped",
+        "note": "memory went from 95 to 95 MB, open connections from 0 to 0"
+      },
+      "upstream-down": {
+        "outcome": "coped",
+        "note": "502 in 39 ms, others 200 in 47 ms"
+      },
+      "stop": {
+        "outcome": "coped",
+        "note": "finished 20 of 20, exited in 4.1 s"
+      },
+      "kill": {
+        "outcome": "coped",
+        "note": "kept all 744 books"
       }
     },
     "python-fastapi": {

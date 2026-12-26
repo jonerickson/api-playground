@@ -1,6 +1,6 @@
 security:
     firewalls:
         api:
-            pattern: ^/(me|books)
+            pattern: ^/(me|books|wait|primes|stream)
             stateless: true
             custom_authenticators: [App\Security\TokenAuthenticator]

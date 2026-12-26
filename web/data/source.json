@@ -904,6 +904,42 @@
         "code": "private function find(string $id): Book\n{\n    // PHP would read \"1abc\" as 1, and cannot hold a number longer than this.\n    $book = preg_match('/^\\d{1,18}$/D', $id) ? $this->entities->find(Book::class, (int) $id) : null;\n\n    return $book ?? throw new NotFoundHttpException('The book could not be found.');\n}"
       }
     ],
+    "Ask a slow service": [
+      {
+        "file": "php/symfony/src/Controller/WorkController.php",
+        "line": 18,
+        "code": "#[Route('/wait', methods: 'GET')]\npublic function wait(HttpClientInterface $client, #[Autowire(env: 'UPSTREAM_URL')] string $url): Response\n{\n    return Envelope::okay(['message' => $this->ask($client, $url)]);\n}"
+      },
+      {
+        "file": "php/symfony/src/Controller/WorkController.php",
+        "line": 40,
+        "code": "private function ask(HttpClientInterface $client, string $url): string\n{\n    try {\n        $response = $client->request('GET', $url, ['max_duration' => 5]);\n        $message = $response->getStatusCode() === 200 ? $response->toArray()['message'] ?? null : null;\n    } catch (ExceptionInterface) {\n        $message = null;\n    }\n\n    return is_string($message) ? $message : throw new HttpException(502, 'The slow service did not answer.');\n}"
+      }
+    ],
+    "Count primes": [
+      {
+        "file": "php/symfony/src/Controller/WorkController.php",
+        "line": 24,
+        "code": "#[Route('/primes', methods: 'GET')]\npublic function primes(): Response\n{\n    return Envelope::okay(['below' => self::BELOW, 'count' => $this->count()]);\n}"
+      },
+      {
+        "file": "php/symfony/src/Controller/WorkController.php",
+        "line": 52,
+        "code": "private function count(): int\n{\n    $marked = array_fill(0, self::BELOW, false);\n\n    for ($i = 2; $i * $i < self::BELOW; $i++) {\n        if (!$marked[$i]) {\n            for ($multiple = $i * $i; $multiple < self::BELOW; $multiple += $i) {\n                $marked[$multiple] = true;\n            }\n        }\n    }\n\n    $count = 0;\n    for ($i = 2; $i < self::BELOW; $i++) {\n        if (!$marked[$i]) {\n            $count++;\n        }\n    }\n\n    return $count;\n}"
+      }
+    ],
+    "Stream books": [
+      {
+        "file": "php/symfony/src/Controller/WorkController.php",
+        "line": 30,
+        "code": "#[Route('/stream', methods: 'GET')]\npublic function stream(): Response\n{\n    // Symfony flushes after each line, and the last header tells nginx not to hold the answer back.\n    return new StreamedResponse($this->books(), headers: [\n        'Content-Type' => 'application/x-ndjson',\n        'X-Accel-Buffering' => 'no',\n    ]);\n}"
+      },
+      {
+        "file": "php/symfony/src/Controller/WorkController.php",
+        "line": 74,
+        "code": "private function books(): iterable\n{\n    for ($n = 1; $n <= 1000; $n++) {\n        yield json_encode(['id' => $n, 'title' => \"Book {$n}\", 'author' => \"Author {$n}\"]).\"\\n\";\n    }\n}"
+      }
+    ],
     "Who is signed in": [
       {
         "file": "php/symfony/src/Controller/SessionController.php",
