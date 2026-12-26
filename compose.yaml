@@ -49,6 +49,17 @@ services:
       <<: *health
       test: ["CMD", "curl", "-fso", "/dev/null", "http://127.0.0.1:8080/"]
 
+  php-symfony:
+    <<: *api
+    build: ./php/symfony
+    environment:
+      <<: *env
+      NGINX_ACCESS_LOG: ${NGINX_ACCESS_LOG:-/dev/stdout}
+    ports: ["127.0.0.1:${PHP_SYMFONY_PORT:-3013}:8080"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fso", "/dev/null", "http://127.0.0.1:8080/"]
+
   go-laravel:
     <<: *api
     build: ./go/laravel
@@ -105,6 +116,7 @@ services:
       API_JAVASCRIPT_EXPRESS_URL: http://javascript-express:3000
       API_PYTHON_FLASK_URL: http://python-flask:3000
       API_PHP_LARAVEL_URL: http://php-laravel:8080
+      API_PHP_SYMFONY_URL: http://php-symfony:8080
       API_RUST_LARAVEL_URL: http://rust-laravel:3000
       API_JAVA_SPRING_URL: http://java-spring:3000
       API_CSHARP_ASPNET_URL: http://csharp-aspnet:3000

@@ -12,7 +12,7 @@ The same small books API built in several languages and frameworks, a Next.js ap
 - Start everything: `docker compose up -d --build --wait` (one API: add its id)
 - Test an API: `BASE_URL=http://localhost:3001 node --test conformance/books.test.mjs`
 - Check the web app: `cd web && npm run build && npm run check`
-- Benchmark: `./bench/run.sh` (about 35 minutes; leave the machine idle)
+- Benchmark: `./bench/run.sh` (about 40 minutes; leave the machine idle)
 
 ## Adding a service
 

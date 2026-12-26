@@ -36,6 +36,7 @@ const apis = {
   'go-laravel': { hostPort: 4005, port: 3000, version: goVersion },
   'javascript-express': { hostPort: 4002, port: 3000, version: ['node', '--version'] },
   'php-laravel': { hostPort: 4004, port: 8080, version: ['php', '-r', 'echo "PHP ", PHP_VERSION;'] },
+  'php-symfony': { hostPort: 4013, port: 8080, version: ['php', '-r', 'echo "PHP ", PHP_VERSION;'] },
   'python-flask': { hostPort: 4003, port: 3000, version: ['python', '--version'] },
   'rust-laravel': { hostPort: 4006, port: 3000, version: ['cat', '/etc/rust-version'] },
   'java-spring': { hostPort: 4007, port: 3000, version: ['sh', '-c', 'java --version | cut -d" " -f2 | head -1'] },

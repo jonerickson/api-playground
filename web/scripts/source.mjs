@@ -102,6 +102,15 @@ const pieces = {
     "Who is signed in": [["app/Http/Controllers/AuthController.php", "function show("]],
     "About this API": [["routes/api.php", "Route::get('/',"]],
   },
+  "php-symfony": {
+    "List books": [["src/Controller/BookController.php", "function index("]],
+    "Read a book": [["src/Controller/BookController.php", "function show(", "function find("]],
+    "Add a book": [["src/Controller/BookController.php", "function create("], ["src/BookInput.php", "function read("]],
+    "Change a book": [["src/Controller/BookController.php", "function update(", "function find("], ["src/BookInput.php", "function read("]],
+    "Delete a book": [["src/Controller/BookController.php", "function delete(", "function find("]],
+    "Who is signed in": [["src/Controller/SessionController.php", "function me("]],
+    "About this API": [["src/Controller/SessionController.php", "function about("]],
+  },
   "rust-laravel": {
     "List books": [["src/http/handlers/books.rs", "fn index("]],
     "Read a book": [["src/http/handlers/books.rs", "fn show("]],

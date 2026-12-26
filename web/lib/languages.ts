@@ -13,6 +13,7 @@ export const languages = [
   { id: "python-flask", name: "Python", framework: "Flask", port: 3003 },
   { id: "python-fastapi", name: "Python", framework: "FastAPI", port: 3010 },
   { id: "php-laravel", name: "PHP", framework: "Laravel", port: 3004 },
+  { id: "php-symfony", name: "PHP", framework: "Symfony", port: 3013 },
   { id: "rust-laravel", name: "Rust", framework: "Laravel", port: 3006 },
   { id: "java-spring", name: "Java", framework: "Spring Boot", port: 3007 },
   { id: "csharp-aspnet", name: "C#", framework: "ASP.NET Core", port: 3008 },

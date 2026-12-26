@@ -1,0 +1,17 @@
+framework:
+    # Nothing here uses it, but Symfony insists on having one.
+    secret: '%env(JWT_SECRET)%'
+    cache:
+        # The rate limiter counts in memory, as the other APIs do.
+        app: cache.adapter.apcu
+    # Keeps simultaneous requests from miscounting. /dev/shm is in memory too.
+    lock: 'flock:///dev/shm'
+    rate_limiter:
+        api:
+            policy: fixed_window
+            limit: '%env(int:RATE_LIMIT)%'
+            interval: 1 minute
+    exceptions:
+        # A client's mistake is not worth logging.
+        Symfony\Component\HttpKernel\Exception\HttpExceptionInterface:
+            log_level: debug

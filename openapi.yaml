@@ -30,6 +30,7 @@ servers:
   - { url: "http://localhost:3010", description: "Python with FastAPI" }
   - { url: "http://localhost:3011", description: "Elixir with Phoenix" }
   - { url: "http://localhost:3012", description: "JavaScript with Hono" }
+  - { url: "http://localhost:3013", description: "PHP with Symfony" }
 security:
   - token: []
 paths:

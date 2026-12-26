@@ -631,6 +631,82 @@
       }
     ]
   },
+  "php-symfony": {
+    "List books": [
+      {
+        "file": "php/symfony/src/Controller/BookController.php",
+        "line": 23,
+        "code": "#[Route('', methods: 'GET')]\npublic function index(): Response\n{\n    return Envelope::okay($this->entities->getRepository(Book::class)->findBy([], ['id' => 'ASC']));\n}"
+      }
+    ],
+    "Read a book": [
+      {
+        "file": "php/symfony/src/Controller/BookController.php",
+        "line": 29,
+        "code": "#[Route('/{id}', methods: 'GET')]\npublic function show(string $id): Response\n{\n    return Envelope::okay($this->find($id));\n}"
+      },
+      {
+        "file": "php/symfony/src/Controller/BookController.php",
+        "line": 64,
+        "code": "private function find(string $id): Book\n{\n    // PHP would read \"1abc\" as 1, and cannot hold a number longer than this.\n    $book = preg_match('/^\\d{1,18}$/D', $id) ? $this->entities->find(Book::class, (int) $id) : null;\n\n    return $book ?? throw new NotFoundHttpException('The book could not be found.');\n}"
+      }
+    ],
+    "Add a book": [
+      {
+        "file": "php/symfony/src/Controller/BookController.php",
+        "line": 35,
+        "code": "#[Route('', methods: 'POST')]\npublic function create(Request $request): Response\n{\n    $book = (new Book())->fill($this->input->read($request));\n    $this->entities->persist($book);\n    $this->entities->flush();\n\n    return Envelope::okay($book, 201);\n}"
+      },
+      {
+        "file": "php/symfony/src/BookInput.php",
+        "line": 18,
+        "code": "/**\n * @return array{title?: string, author?: string}\n */\npublic function read(Request $request, bool $partial = false): array\n{\n    $input = json_decode($request->getContent(), true);\n\n    if (json_last_error() !== JSON_ERROR_NONE) {\n        throw new BadRequestHttpException('The request body is not valid JSON.');\n    }\n\n    $input = array_intersect_key(is_array($input) ? $input : [], ['title' => true, 'author' => true]);\n    $input = array_map(fn ($value) => is_string($value) ? mb_trim($value) : $value, $input);\n\n    $text = new Assert\\Sequentially([new Assert\\NotBlank(), new Assert\\Type('string'), new Assert\\Length(max: 255)]);\n    $violations = $this->validator->validate($input, new Assert\\Collection(\n        fields: ['title' => $text, 'author' => $text],\n        allowMissingFields: $partial,\n    ));\n\n    if (count($violations) > 0) {\n        throw new UnprocessableEntityHttpException(\n            'The request validation failed.',\n            new ValidationFailedException($input, $violations),\n        );\n    }\n\n    return $input;\n}"
+      }
+    ],
+    "Change a book": [
+      {
+        "file": "php/symfony/src/Controller/BookController.php",
+        "line": 45,
+        "code": "#[Route('/{id}', methods: 'PUT')]\npublic function update(string $id, Request $request): Response\n{\n    $book = $this->find($id);\n    $book->fill($this->input->read($request, partial: true));\n    $this->entities->flush();\n\n    return Envelope::okay($book);\n}"
+      },
+      {
+        "file": "php/symfony/src/Controller/BookController.php",
+        "line": 64,
+        "code": "private function find(string $id): Book\n{\n    // PHP would read \"1abc\" as 1, and cannot hold a number longer than this.\n    $book = preg_match('/^\\d{1,18}$/D', $id) ? $this->entities->find(Book::class, (int) $id) : null;\n\n    return $book ?? throw new NotFoundHttpException('The book could not be found.');\n}"
+      },
+      {
+        "file": "php/symfony/src/BookInput.php",
+        "line": 18,
+        "code": "/**\n * @return array{title?: string, author?: string}\n */\npublic function read(Request $request, bool $partial = false): array\n{\n    $input = json_decode($request->getContent(), true);\n\n    if (json_last_error() !== JSON_ERROR_NONE) {\n        throw new BadRequestHttpException('The request body is not valid JSON.');\n    }\n\n    $input = array_intersect_key(is_array($input) ? $input : [], ['title' => true, 'author' => true]);\n    $input = array_map(fn ($value) => is_string($value) ? mb_trim($value) : $value, $input);\n\n    $text = new Assert\\Sequentially([new Assert\\NotBlank(), new Assert\\Type('string'), new Assert\\Length(max: 255)]);\n    $violations = $this->validator->validate($input, new Assert\\Collection(\n        fields: ['title' => $text, 'author' => $text],\n        allowMissingFields: $partial,\n    ));\n\n    if (count($violations) > 0) {\n        throw new UnprocessableEntityHttpException(\n            'The request validation failed.',\n            new ValidationFailedException($input, $violations),\n        );\n    }\n\n    return $input;\n}"
+      }
+    ],
+    "Delete a book": [
+      {
+        "file": "php/symfony/src/Controller/BookController.php",
+        "line": 55,
+        "code": "#[Route('/{id}', methods: 'DELETE')]\npublic function delete(string $id): Response\n{\n    $this->entities->remove($this->find($id));\n    $this->entities->flush();\n\n    return new Response(status: 204);\n}"
+      },
+      {
+        "file": "php/symfony/src/Controller/BookController.php",
+        "line": 64,
+        "code": "private function find(string $id): Book\n{\n    // PHP would read \"1abc\" as 1, and cannot hold a number longer than this.\n    $book = preg_match('/^\\d{1,18}$/D', $id) ? $this->entities->find(Book::class, (int) $id) : null;\n\n    return $book ?? throw new NotFoundHttpException('The book could not be found.');\n}"
+      }
+    ],
+    "Who is signed in": [
+      {
+        "file": "php/symfony/src/Controller/SessionController.php",
+        "line": 46,
+        "code": "#[Route('/me', methods: 'GET')]\npublic function me(#[CurrentUser] UserInterface $user): Response\n{\n    return Envelope::okay(['logged_in_as' => $user->getUserIdentifier()]);\n}"
+      }
+    ],
+    "About this API": [
+      {
+        "file": "php/symfony/src/Controller/SessionController.php",
+        "line": 19,
+        "code": "#[Route('/', methods: 'GET')]\npublic function about(): Response\n{\n    return Envelope::okay([\n        'message' => 'Okay',\n        'language' => 'PHP',\n        'framework' => 'Symfony',\n        'packages' => ['Doctrine', 'Validator', 'RateLimiter', 'php-jwt'],\n    ]);\n}"
+      }
+    ]
+  },
   "rust-laravel": {
     "List books": [
       {
